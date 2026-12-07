@@ -24,16 +24,21 @@
       font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
       min-height: 100%;
     }
-    .header-bar {
+
+    /* ENCABEZADO + CATEGORÍAS FIJOS ARRIBA */
+    .top-sticky-header {
       position: sticky;
       top: 0;
-      z-index: 30;
+      z-index: 35;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+    }
+    .header-bar {
       display: flex;
       align-items: center;
       justify-content: space-between;
       padding: 10px 14px;
-      background: rgba(7, 11, 20, 0.96);
-      border-bottom: 1px solid var(--border);
+      background: rgba(7, 11, 20, 0.98);
     }
     .brand {
       font-size: 1.08rem;
@@ -70,11 +75,10 @@
     .cats-scroll {
       display: flex;
       gap: 8px;
-      padding: 10px 14px;
+      padding: 9px 14px;
       overflow-x: auto;
       white-space: nowrap;
       background: var(--surface);
-      border-bottom: 1px solid var(--border);
       scrollbar-width: none;
     }
     .cats-scroll::-webkit-scrollbar { display: none; }
@@ -95,8 +99,11 @@
       border-color: transparent;
     }
 
-    /* REPRODUCTOR ESTÁTICO SIEMPRE VISIBLE (PANTALLA NEGRA + SPINNER AZUL) */
-    .static-player-wrap {
+    /* REPRODUCTOR ESTÁTICO (FIJO AL HACER SCROLL) */
+    .static-player-zone {
+      position: sticky;
+      top: 86px;
+      z-index: 25;
       background: #000000;
       border-bottom: 1px solid var(--border);
     }
@@ -107,20 +114,21 @@
       padding: 7px 14px;
       background: var(--surface);
       border-bottom: 1px solid var(--border);
-      font-size: 0.85rem;
+      font-size: 0.86rem;
       font-weight: 800;
       color: #ffffff;
     }
     .now-playing-tag {
       font-size: 0.72rem;
       color: var(--cyan);
-      font-weight: 700;
+      font-weight: 800;
+      text-transform: uppercase;
     }
     .player-stage {
       position: relative;
       width: 100%;
       aspect-ratio: 16 / 9;
-      max-height: 31vh;
+      max-height: 29vh;
       background: #000000;
       overflow: hidden;
     }
@@ -166,6 +174,41 @@
       to { transform: rotate(360deg); }
     }
 
+    /* DESCRIPCIÓN DE LA PELÍCULA ABAJO DEL REPRODUCTOR */
+    .movie-synopsis-box {
+      padding: 11px 14px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+    .synopsis-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+    .synopsis-title {
+      font-size: 0.95rem;
+      font-weight: 800;
+      color: #ffffff;
+    }
+    .synopsis-badge {
+      font-size: 0.72rem;
+      font-weight: 800;
+      color: var(--cyan);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 2px 8px;
+      border-radius: 999px;
+      text-transform: uppercase;
+    }
+    .synopsis-text {
+      margin: 0;
+      font-size: 0.82rem;
+      line-height: 1.42;
+      color: #cbd5e1;
+    }
+
     /* CARRUSEL 6 IMÁGENES */
     .hero-wrap {
       padding: 12px 14px 4px;
@@ -175,7 +218,7 @@
       border-radius: 14px;
       overflow: hidden;
       aspect-ratio: 16 / 9;
-      max-height: 220px;
+      max-height: 205px;
       width: 100%;
       background: var(--surface);
       border: 1px solid var(--border);
@@ -199,10 +242,10 @@
       left: 0;
       right: 0;
       bottom: 0;
-      padding: 18px 14px 12px;
+      padding: 18px 14px 10px;
       background: linear-gradient(180deg, transparent, rgba(7, 11, 20, 0.92));
       font-weight: 800;
-      font-size: 0.98rem;
+      font-size: 0.95rem;
     }
     .hero-dots {
       display: flex;
@@ -226,13 +269,13 @@
 
     /* FILAS POR CATEGORÍA */
     .rows-wrap {
-      padding: 8px 14px 24px;
+      padding: 6px 14px 28px;
     }
     .row-section {
       margin-top: 14px;
     }
     .row-title {
-      font-size: 0.96rem;
+      font-size: 0.95rem;
       font-weight: 800;
       margin: 0 0 8px;
       color: #ffffff;
@@ -246,15 +289,15 @@
     }
     .row-scroll::-webkit-scrollbar { display: none; }
     .movie-card {
-      flex: 0 0 124px;
+      flex: 0 0 120px;
       cursor: pointer;
     }
     .movie-poster {
-      width: 124px;
-      height: 172px;
+      width: 120px;
+      height: 164px;
       border-radius: 10px;
       overflow: hidden;
-      background: var(--surface);
+      background: var(--surface-2);
       border: 1px solid var(--border);
     }
     .movie-poster img {
@@ -276,24 +319,27 @@
   <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
 </head>
 <body>
-  <header class="header-bar">
-    <span class="brand">DNPlus Filme</span>
-    <button type="button" class="search-btn" id="btnBuscarPelis">🔍 Buscar</button>
-  </header>
+  <div class="top-sticky-header">
+    <header class="header-bar">
+      <span class="brand">DNPlus Filme</span>
+      <button type="button" class="search-btn" id="btnBuscarPelis">🔍 Buscar</button>
+    </header>
 
-  <div class="search-bar" id="barraBusqueda">
-    <input type="text" class="search-input" id="inputPeli" placeholder="Buscar película..." />
+    <div class="search-bar" id="barraBusqueda">
+      <input type="text" class="search-input" id="inputPeli" placeholder="Buscar película..." />
+    </div>
+
+    <div class="cats-scroll" id="filaCategorias">
+      <button type="button" class="cat-pill active" data-cat="todas">Todas</button>
+      <button type="button" class="cat-pill" data-cat="accion">Acción</button>
+      <button type="button" class="cat-pill" data-cat="terror">Terror</button>
+      <button type="button" class="cat-pill" data-cat="comedia">Comedia</button>
+      <button type="button" class="cat-pill" data-cat="drama">Drama</button>
+    </div>
   </div>
 
-  <div class="cats-scroll" id="filaCategorias">
-    <button type="button" class="cat-pill active" data-cat="todas">Todas</button>
-    <button type="button" class="cat-pill" data-cat="accion">Acción</button>
-    <button type="button" class="cat-pill" data-cat="terror">Terror</button>
-    <button type="button" class="cat-pill" data-cat="comedia">Comedia</button>
-    <button type="button" class="cat-pill" data-cat="drama">Drama</button>
-  </div>
-
-  <section class="static-player-wrap" id="reproductorEstatico">
+  <!-- REPRODUCTOR ESTÁTICO -->
+  <section class="static-player-zone" id="reproductorEstatico">
     <div class="now-playing-bar">
       <span id="tituloReproPeli">DNPlus Filme</span>
       <span class="now-playing-tag" id="estadoReproPeli">LISTO</span>
@@ -308,5 +354,259 @@
     </div>
   </section>
 
+  <!-- BREVE DESCRIPCIÓN ABAJO DEL REPRODUCTOR -->
+  <section class="movie-synopsis-box" id="cajaDescripcion">
+    <div class="synopsis-header">
+      <span class="synopsis-title" id="descTituloPeli">Seleccioná una película</span>
+      <span class="synopsis-badge" id="descCatPeli">CATÁLOGO</span>
+    </div>
+    <p class="synopsis-text" id="descTextoPeli">
+      Tocá cualquier película del carrusel o de las filas para ver su sinopsis aquí y cargarla en el reproductor.
+    </p>
+  </section>
+
+  <!-- CARRUSEL -->
   <div class="hero-wrap" id="heroWrap">
-    <div class
+    <div class="hero-carousel" id="carruselHero"></div>
+    <div class="hero-dots" id="puntosHero"></div>
+  </div>
+
+  <!-- FILAS DE PELÍCULAS -->
+  <main class="rows-wrap" id="contenedorFilas"></main>
+
+  <script>
+    const PELICULAS = [
+      {
+        titulo: "Idiocracia",
+        cat: "comedia",
+        descripcion: "Un hombre común despierta en un futuro donde la sociedad perdió el sentido común y enfrenta situaciones absurdas para sobrevivir.",
+        img: "https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=800&q=70",
+        url: ""
+      },
+      {
+        titulo: "Terror Profundo 3",
+        cat: "terror",
+        descripcion: "Un grupo queda atrapado en aguas oscuras y aisladas donde una amenaza acecha cada movimiento bajo la superficie.",
+        img: "https://images.unsplash.com/photo-1509248961158-e54f6934749c?auto=format&fit=crop&w=800&q=70",
+        url: ""
+      },
+      {
+        titulo: "Venganza de un tirador",
+        cat: "accion",
+        descripcion: "Tras ser traicionado, un experto tirador emprende una persecución implacable para ajustar cuentas contra quienes destruyeron su vida.",
+        img: "https://images.unsplash.com/photo-1536440136628-849c177e76a1?auto=format&fit=crop&w=800&q=70",
+        url: ""
+      },
+      {
+        titulo: "Stockholm",
+        cat: "drama",
+        descripcion: "Un tenso drama de suspenso y relaciones humanas donde el encierro y la presión cambian el rumbo de todos los involucrados.",
+        img: "https://images.unsplash.com/photo-1517604931442-7e0c8ed2963c?auto=format&fit=crop&w=800&q=70",
+        url: ""
+      },
+      {
+        titulo: "Coraje de mujer",
+        cat: "drama",
+        descripcion: "Una historia conmovedora de superación y lucha familiar frente a la adversidad, demostrando fuerza cuando todo parece en contra.",
+        img: "https://images.unsplash.com/photo-1478720568477-152d9b164e26?auto=format&fit=crop&w=800&q=70",
+        url: ""
+      },
+      {
+        titulo: "Misión Nocturna",
+        cat: "accion",
+        descripcion: "Una operación encubierta en plena madrugada se complica y obliga a actuar rápido antes de que caiga el amanecer.",
+        img: "https://images.unsplash.com/photo-1518676590629-3dcbd9c5a5c9?auto=format&fit=crop&w=800&q=70",
+        url: ""
+      }
+    ];
+
+    let catActual = "todas";
+    let slideIdx = 0;
+    let timerSlide = null;
+    let hlsPeli = null;
+
+    function mostrarLoaderPeli(texto = "Cargando...") {
+      document.getElementById("peliLoaderText").textContent = texto;
+      document.getElementById("peliLoader").classList.add("visible");
+    }
+
+    function ocultarLoaderPeli() {
+      document.getElementById("peliLoader").classList.remove("visible");
+    }
+
+    function extraerYouTube(url) {
+      const m = String(url || "").match(/(?:youtube\.com\/(?:watch\?v=|embed\/|live\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
+      return m ? `https://www.youtube.com/embed/${m[1]}?autoplay=1` : null;
+    }
+
+    function actualizarDescripcion(peli) {
+      document.getElementById("descTituloPeli").textContent = peli.titulo;
+      document.getElementById("descCatPeli").textContent = peli.cat;
+      document.getElementById("descTextoPeli").textContent = peli.descripcion || "Sin descripción disponible.";
+    }
+
+    function cargarPeliculaEnReproductor(peli) {
+      const vid = document.getElementById("videoPeli");
+      const ifr = document.getElementById("iframePeli");
+      document.getElementById("tituloReproPeli").textContent = peli.titulo;
+      document.getElementById("estadoReproPeli").textContent = peli.cat.toUpperCase();
+      actualizarDescripcion(peli);
+
+      if (hlsPeli) {
+        hlsPeli.destroy();
+        hlsPeli = null;
+      }
+
+      const urlReal = String(peli.url || "").trim();
+      if (!urlReal) {
+        vid.pause();
+        vid.removeAttribute("src");
+        vid.load();
+        vid.style.display = "block";
+        ifr.style.display = "none";
+        mostrarLoaderPeli(peli.titulo);
+        return;
+      }
+
+      mostrarLoaderPeli(peli.titulo);
+      const yt = extraerYouTube(urlReal);
+      const esEmbed = Boolean(yt) || (/embed|player|jwplayer/i.test(urlReal) && !/\.m3u8|\.mp4/i.test(urlReal));
+
+      if (esEmbed) {
+        vid.pause();
+        vid.removeAttribute("src");
+        vid.load();
+        vid.style.display = "none";
+        ifr.style.display = "block";
+        ifr.onload = () => setTimeout(ocultarLoaderPeli, 400);
+        ifr.src = yt || urlReal;
+        return;
+      }
+
+      ifr.onload = null;
+      ifr.src = "";
+      ifr.style.display = "none";
+      vid.style.display = "block";
+
+      if (window.Hls && Hls.isSupported() && /\.m3u8/i.test(urlReal)) {
+        hlsPeli = new Hls({ enableWorker: true });
+        hlsPeli.loadSource(urlReal);
+        hlsPeli.attachMedia(vid);
+        hlsPeli.on(Hls.Events.MANIFEST_PARSED, () => {
+          vid.play().catch(() => {});
+        });
+        hlsPeli.on(Hls.Events.ERROR, (_ev, data) => {
+          if (data && data.fatal) ocultarLoaderPeli();
+        });
+      } else {
+        vid.src = urlReal;
+        vid.load();
+        vid.play().catch(() => {});
+      }
+    }
+
+    const vidEl = document.getElementById("videoPeli");
+    ["playing", "canplay", "error"].forEach((ev) => {
+      vidEl.addEventListener(ev, ocultarLoaderPeli);
+    });
+    vidEl.addEventListener("waiting", () => mostrarLoaderPeli("Cargando..."));
+
+    function renderHero() {
+      const slides = PELICULAS.slice(0, 6);
+      const hero = document.getElementById("carruselHero");
+      const dots = document.getElementById("puntosHero");
+      hero.innerHTML = "";
+      dots.innerHTML = "";
+
+      slides.forEach((p, i) => {
+        const div = document.createElement("div");
+        div.className = `hero-slide ${i === slideIdx ? "active" : ""}`;
+        div.innerHTML = `<img src="${p.img}" alt="${p.titulo}"><div class="hero-caption">${p.titulo}</div>`;
+        div.onclick = () => cargarPeliculaEnReproductor(p);
+        hero.appendChild(div);
+
+        const dot = document.createElement("button");
+        dot.type = "button";
+        dot.className = `hero-dot ${i === slideIdx ? "active" : ""}`;
+        dot.onclick = () => {
+          slideIdx = i;
+          renderHero();
+        };
+        dots.appendChild(dot);
+      });
+
+      clearInterval(timerSlide);
+      timerSlide = setInterval(() => {
+        slideIdx = (slideIdx + 1) % slides.length;
+        renderHero();
+      }, 4200);
+    }
+
+    function renderFilas() {
+      const q = document.getElementById("inputPeli").value.trim().toLowerCase();
+      const wrap = document.getElementById("contenedorFilas");
+      wrap.innerHTML = "";
+
+      const cats = [
+        { key: "accion", label: "Acción" },
+        { key: "terror", label: "Terror" },
+        { key: "comedia", label: "Comedia" },
+        { key: "drama", label: "Drama" }
+      ];
+
+      cats.forEach((c) => {
+        if (catActual !== "todas" && catActual !== c.key) return;
+        const items = PELICULAS.filter((p) =>
+          p.cat === c.key && (!q || p.titulo.toLowerCase().includes(q) || p.descripcion.toLowerCase().includes(q))
+        );
+        if (!items.length) return;
+
+        const sec = document.createElement("section");
+        sec.className = "row-section";
+        sec.innerHTML = `<h2 class="row-title">${c.label}</h2><div class="row-scroll"></div>`;
+        const row = sec.querySelector(".row-scroll");
+
+        items.forEach((p) => {
+          const card = document.createElement("div");
+          card.className = "movie-card";
+          card.innerHTML = `
+            <div class="movie-poster"><img src="${p.img}" alt="${p.titulo}"></div>
+            <div class="movie-name">${p.titulo}</div>
+          `;
+          card.onclick = () => cargarPeliculaEnReproductor(p);
+          row.appendChild(card);
+        });
+
+        wrap.appendChild(sec);
+      });
+    }
+
+    document.getElementById("btnBuscarPelis").onclick = () => {
+      const b = document.getElementById("barraBusqueda");
+      b.classList.toggle("open");
+      if (b.classList.contains("open")) document.getElementById("inputPeli").focus();
+    };
+
+    document.getElementById("inputPeli").oninput = renderFilas;
+
+    document.querySelectorAll(".cat-pill").forEach((btn) => {
+      btn.onclick = () => {
+        document.querySelectorAll(".cat-pill").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        catActual = btn.dataset.cat;
+        renderFilas();
+      };
+    });
+
+    if (PELICULAS.length) {
+      actualizarDescripcion(PELICULAS[0]);
+      document.getElementById("tituloReproPeli").textContent = PELICULAS[0].titulo;
+      document.getElementById("estadoReproPeli").textContent = PELICULAS[0].cat.toUpperCase();
+      mostrarLoaderPeli(PELICULAS[0].titulo);
+    }
+
+    renderHero();
+    renderFilas();
+  </script>
+</body>
+</html>
