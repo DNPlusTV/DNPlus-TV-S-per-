@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>DNPlus</title>
+  <style>
+    :root {
+      --bg: #070b14;
+      --surface: #0e1526;
+      --border: rgba(148, 163, 184, 0.16);
+      --cyan: #38bdf8;
+      --blue: #2563eb;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: var(--bg);
+      color: #ffffff;
+      overflow: hidden;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    }
+
+    .views-stage {
+      position: fixed;
+      inset: 0 0 54px 0;
+      width: 100%;
+      height: calc(100dvh - 54px);
+      background: var(--bg);
+    }
+    .view-panel {
+      display: none;
+      position: relative;
+      width: 100%;
+      height: 100%;
+    }
+    .view-panel.active {
+      display: block;
+    }
+    .view-frame {
+      width: 100%;
+      height: 100%;
+      border: 0;
+      display: block;
+      background: var(--bg);
+    }
+
+    .ref-fallback {
+      display: none;
+      position: absolute;
+      inset: 0;
+      background: var(--bg);
+      padding: 24px;
+      text-align: center;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+    .ref-fallback.show {
+      display: flex;
+    }
+    .ref-title {
+      font-size: 1rem;
+      font-weight: 800;
+      color: var(--cyan);
+    }
+    .ref-msg {
+      font-size: 0.84rem;
+      color: var(--muted);
+      max-width: 320px;
+      line-height: 1.4;
+    }
+    .ref-file {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: #ffffff;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 8px;
+    }
+    .ref-retry {
+      margin-top: 6px;
+      background: linear-gradient(135deg, var(--blue), var(--cyan));
+      color: #ffffff;
+      border: 0;
+      border-radius: 999px;
+      padding: 8px 18px;
+      font-size: 0.84rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    /* BARRA ESTÁTICA ABAJO: SOLO 3 ÍCONOS, SIN TEXTO */
+    .static-nav-bar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 9999;
+      height: 54px;
+      background: #0a101e;
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      align-items: center;
+    }
+    .nav-icon-btn {
+      width: 100%;
+      height: 100%;
+      background: transparent;
+      border: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      position: relative;
+      padding: 0;
+    }
+    .nav-icon-btn img {
+      width: 24px;
+      height: 24px;
+      object-fit: contain;
+      filter: invert(1) opacity(0.75);
+      transition: transform 0.15s ease, filter 0.15s ease;
+      pointer-events: none;
+    }
+    .nav-icon-btn.active img {
+      transform: scale(1.1);
+      filter: invert(70%) sepia(65%) saturate(1800%) hue-rotate(168deg) brightness(102%);
+    }
+    .nav-icon-btn.active::after {
+      content: "";
+      position: absolute;
+      bottom: 0;
+      left: 28%;
+      right: 28%;
+      height: 3px;
+      border-radius: 999px 999px 0 0;
+      background: var(--cyan);
+    }
+  </style>
+</head>
+<body>
+  <div class="views-stage">
+    <!-- INICIO -->
+    <div id="panelInicio" class="view-panel active">
+      <iframe id="frameInicio" class="view-frame" data-ref="Inicio.html" title="Inicio"></iframe>
+      <div id="fbInicio" class="ref-fallback">
+        <div class="ref-title">Vista Inicio</div>
+        <div class="ref-msg">Verificá que el archivo referenciado esté en la misma carpeta que index.html:</div>
+        <div class="ref-file">Inicio.html</div>
+        <button type="button" class="ref-retry" data-retry="frameInicio">Reintentar</button>
+      </div>
+    </div>
+
+    <!-- TV -->
+    <div id="panelTv" class="view-panel">
+      <iframe id="frameTv" class="view-frame" data-ref="Dnplustv_Super-index_2.html" title="TV"></iframe>
+      <div id="fbTv" class="ref-fallback">
+        <div class="ref-title">Vista TV</div>
+        <div class="ref-msg">Verificá que el archivo referenciado esté en la misma carpeta que index.html:</div>
+        <div class="ref-file">Dnplustv_Super-index_2.html</div>
+        <button type="button" class="ref-retry" data-retry="frameTv">Reintentar</button>
+      </div>
+    </div>
+
+    <!-- PERFIL -->
+    <div id="panelPerfil" class="view-panel">
+      <iframe id="framePerfil" class="view-frame" data-ref="Perfil.html" title="Perfil"></iframe>
+      <div id="fbPerfil" class="ref-fallback">
+        <div class="ref-title">Vista Perfil</div>
+        <div class="ref-msg">Verificá que el archivo referenciado esté en la misma carpeta que index.html:</div>
+        <div class="ref-file">Perfil.html</div>
+        <button type="button" class="ref-retry" data-retry="framePerfil">Reintentar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- BARRA ESTÁTICA: INICIO - TV - PERFIL (SOLO ÍCONOS) -->
+  <nav class="static-nav-bar" aria-label="Navegación">
+    <button type="button" class="nav-icon-btn active" data-panel="panelInicio" data-frame="frameInicio" aria-label="Inicio">
+      <img id="refIconInicio" src="inició.png" alt="" />
+    </button>
+    <button type="button" class="nav-icon-btn" data-panel="panelTv" data-frame="frameTv" aria-label="TV">
+      <img id="refIconTv" src="television.png" alt="" />
+    </button>
+    <button type="button" class="nav-icon-btn" data-panel="panelPerfil" data-frame="framePerfil" aria-label="Perfil">
+      <img id="refIconPerfil" src="perfil_de_user.png" alt="" />
+    </button>
+  </nav>
+
+  <script>
+    const ICON_REFS = {
+      refIconInicio: {
+        src: "inició.png",
+        fallback: "data:image/svg+xml;charset=UTF-8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5"></path><path d="M5 9.5V20h5v-6h4v6h5V9.5"></path></svg>')
+      },
+      refIconTv: {
+        src: "television.png",
+        fallback: "data:image/svg+xml;charset=UTF-8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="14" rx="2"></rect><path d="M12 18v3"></path><path d="M8 21h8"></path><path d="M6.5 8.5h3M8 8.5v5M11.5 8.5l2.2 5 2.3-5"></path></svg>')
+      },
+      refIconPerfil: {
+        src: "perfil_de_user.png",
+        fallback: "data:image/svg+xml;charset=UTF-8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="7.5" r="4"></circle><path d="M4 20c0-3.8 3.6-6.5 8-6.5s8 2.7 8 6.5"></path></svg>')
+      }
+    };
+
+    const FB_MAP = {
+      frameInicio: "fbInicio",
+      frameTv: "fbTv",
+      framePerfil: "fbPerfil"
+    };
+
+    Object.keys(ICON_REFS).forEach((id) => {
+      const img = document.getElementById(id);
+      if (!img) return;
+      img.onerror = function () {
+        if (this.dataset.fbApplied) return;
+        this.dataset.fbApplied = "1";
+        this.src = ICON_REFS[id].fallback;
+      };
+      img.src = ICON_REFS[id].src;
+    });
+
+    function cargarFrame(frameId) {
+      const fr = document.getElementById(frameId);
+      const fb = document.getElementById(FB_MAP[frameId]);
+      if (!fr) return;
+      const ref = fr.dataset.ref;
+      if (!ref) return;
+
+      if (fb) fb.classList.remove("show");
+
+      fr.onload = function () {
+        try {
+          const doc = fr.contentDocument || fr.contentWindow?.document;
+          if (!doc || !doc.body || doc.body.innerHTML.trim() === "") {
+            if (fb) fb.classList.add("show");
+          } else {
+            if (fb) fb.classList.remove("show");
+          }
+        } catch (e) {
+          if (fb) fb.classList.remove("show");
+        }
+      };
+
+      fr.onerror = function () {
+        if (fb) fb.classList.add("show");
+      };
+
+      fr.src = ref;
+    }
+
+    const botonesNav = document.querySelectorAll(".nav-icon-btn");
+    const paneles = document.querySelectorAll(".view-panel");
+
+    botonesNav.forEach((btn) => {
+      btn.onclick = () => {
+        const panelId = btn.dataset.panel;
+        const frameId = btn.dataset.frame;
+        botonesNav.forEach((b) => b.classList.toggle("active", b === btn));
+        paneles.forEach((p) => p.classList.toggle("active", p.id === panelId));
+        const fr = document.getElementById(frameId);
+        if (fr && !fr.getAttribute("src")) cargarFrame(frameId);
+      };
+    });
+
+    document.querySelectorAll(".ref-retry").forEach((btn) => {
+      btn.onclick = () => cargarFrame(btn.dataset.retry);
+    });
+
+    cargarFrame("frameInicio");
+    setTimeout(() => {
+      cargarFrame("frameTv");
+      cargarFrame("framePerfil");
+    }, 350);
+  </script>
+</body>
+</html>
