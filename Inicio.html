@@ -3,283 +3,428 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>DNPlus</title>
+  <title>DNPlus Filme</title>
   <style>
     :root {
       --bg: #070b14;
       --surface: #0e1526;
+      --surface-2: #16223b;
       --border: rgba(148, 163, 184, 0.16);
-      --cyan: #38bdf8;
-      --blue: #2563eb;
+      --text: #ffffff;
       --muted: #94a3b8;
+      --blue: #2563eb;
+      --cyan: #38bdf8;
     }
     * { box-sizing: border-box; }
     html, body {
       margin: 0;
       padding: 0;
-      width: 100%;
-      height: 100%;
       background: var(--bg);
-      color: #ffffff;
-      overflow: hidden;
+      color: var(--text);
       font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      min-height: 100%;
     }
-
-    .views-stage {
-      position: fixed;
-      inset: 0 0 54px 0;
-      width: 100%;
-      height: calc(100dvh - 54px);
-      background: var(--bg);
-    }
-    .view-panel {
-      display: none;
-      position: relative;
-      width: 100%;
-      height: 100%;
-    }
-    .view-panel.active {
-      display: block;
-    }
-    .view-frame {
-      width: 100%;
-      height: 100%;
-      border: 0;
-      display: block;
-      background: var(--bg);
-    }
-
-    .ref-fallback {
-      display: none;
-      position: absolute;
-      inset: 0;
-      background: var(--bg);
-      padding: 24px;
-      text-align: center;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 10px;
-    }
-    .ref-fallback.show {
+    .header-bar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
       display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      background: rgba(7, 11, 20, 0.96);
+      border-bottom: 1px solid var(--border);
     }
-    .ref-title {
-      font-size: 1rem;
-      font-weight: 800;
+    .brand {
+      font-size: 1.08rem;
+      font-weight: 900;
       color: var(--cyan);
     }
-    .ref-msg {
-      font-size: 0.84rem;
-      color: var(--muted);
-      max-width: 320px;
-      line-height: 1.4;
-    }
-    .ref-file {
-      font-size: 0.8rem;
-      font-weight: 700;
-      color: #ffffff;
-      background: var(--surface);
+    .search-btn {
+      background: var(--surface-2);
       border: 1px solid var(--border);
-      padding: 6px 12px;
-      border-radius: 8px;
-    }
-    .ref-retry {
-      margin-top: 6px;
-      background: linear-gradient(135deg, var(--blue), var(--cyan));
       color: #ffffff;
-      border: 0;
       border-radius: 999px;
-      padding: 8px 18px;
-      font-size: 0.84rem;
-      font-weight: 800;
+      padding: 6px 12px;
+      font-size: 0.85rem;
+      font-weight: 700;
       cursor: pointer;
     }
+    .search-bar {
+      display: none;
+      padding: 8px 14px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+    .search-bar.open { display: block; }
+    .search-input {
+      width: 100%;
+      background: var(--surface-2);
+      color: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 9px 14px;
+      font-size: 0.9rem;
+      outline: none;
+    }
+    .cats-scroll {
+      display: flex;
+      gap: 8px;
+      padding: 10px 14px;
+      overflow-x: auto;
+      white-space: nowrap;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      scrollbar-width: none;
+    }
+    .cats-scroll::-webkit-scrollbar { display: none; }
+    .cat-pill {
+      background: var(--surface-2);
+      color: #e2e8f0;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 13px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+      flex: 0 0 auto;
+    }
+    .cat-pill.active {
+      background: linear-gradient(135deg, var(--blue), var(--cyan));
+      color: #ffffff;
+      border-color: transparent;
+    }
 
-    /* BARRA ESTÁTICA ABAJO: SOLO 3 ÍCONOS, SIN TEXTO */
-    .static-nav-bar {
-      position: fixed;
+    /* CARRUSEL 6 IMÁGENES */
+    .hero-wrap {
+      padding: 12px 14px 4px;
+    }
+    .hero-carousel {
+      position: relative;
+      border-radius: 14px;
+      overflow: hidden;
+      aspect-ratio: 16 / 9;
+      max-height: 240px;
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+    .hero-slide {
+      display: none;
+      width: 100%;
+      height: 100%;
+      position: relative;
+      cursor: pointer;
+    }
+    .hero-slide.active { display: block; }
+    .hero-slide img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .hero-caption {
+      position: absolute;
       left: 0;
       right: 0;
       bottom: 0;
-      z-index: 9999;
-      height: 54px;
-      background: #0a101e;
-      border-top: 1px solid var(--border);
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      align-items: center;
+      padding: 18px 14px 12px;
+      background: linear-gradient(180deg, transparent, rgba(7, 11, 20, 0.92));
+      font-weight: 800;
+      font-size: 0.98rem;
     }
-    .nav-icon-btn {
-      width: 100%;
-      height: 100%;
-      background: transparent;
+    .hero-dots {
+      display: flex;
+      justify-content: center;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .hero-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.35);
       border: 0;
+      padding: 0;
+      cursor: pointer;
+    }
+    .hero-dot.active {
+      width: 18px;
+      background: var(--cyan);
+    }
+
+    /* REPRODUCTOR OCULTO QUE SE ACTIVA AL TOCAR UNA PELÍCULA */
+    .movie-drawer {
+      display: none;
+      margin: 12px 14px 4px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+    .movie-drawer.open { display: block; }
+    .movie-drawer-top {
       display: flex;
       align-items: center;
-      justify-content: center;
+      justify-content: space-between;
+      padding: 8px 12px;
+      background: var(--surface-2);
+      font-size: 0.88rem;
+      font-weight: 800;
+    }
+    .close-drawer {
+      background: none;
+      border: 0;
+      color: var(--cyan);
+      font-weight: 800;
       cursor: pointer;
-      position: relative;
-      padding: 0;
+      font-size: 0.85rem;
     }
-    .nav-icon-btn img {
-      width: 24px;
-      height: 24px;
-      object-fit: contain;
-      filter: invert(1) opacity(0.75);
-      transition: transform 0.15s ease, filter 0.15s ease;
-      pointer-events: none;
+    .movie-drawer video {
+      width: 100%;
+      max-height: 240px;
+      display: block;
+      background: #000000;
     }
-    .nav-icon-btn.active img {
-      transform: scale(1.1);
-      filter: invert(70%) sepia(65%) saturate(1800%) hue-rotate(168deg) brightness(102%);
+
+    /* FILAS POR CATEGORÍA */
+    .rows-wrap {
+      padding: 8px 14px 24px;
     }
-    .nav-icon-btn.active::after {
-      content: "";
-      position: absolute;
-      bottom: 0;
-      left: 28%;
-      right: 28%;
-      height: 3px;
-      border-radius: 999px 999px 0 0;
-      background: var(--cyan);
+    .row-section {
+      margin-top: 14px;
+    }
+    .row-title {
+      font-size: 0.96rem;
+      font-weight: 800;
+      margin: 0 0 8px;
+      color: #ffffff;
+    }
+    .row-scroll {
+      display: flex;
+      gap: 10px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      scrollbar-width: none;
+    }
+    .row-scroll::-webkit-scrollbar { display: none; }
+    .movie-card {
+      flex: 0 0 124px;
+      cursor: pointer;
+    }
+    .movie-poster {
+      width: 124px;
+      height: 172px;
+      border-radius: 10px;
+      overflow: hidden;
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+    .movie-poster img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .movie-name {
+      margin-top: 5px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: #e2e8f0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
   </style>
 </head>
 <body>
-  <div class="views-stage">
-    <!-- INICIO -->
-    <div id="panelInicio" class="view-panel active">
-      <iframe id="frameInicio" class="view-frame" data-ref="Inicio.html" title="Inicio"></iframe>
-      <div id="fbInicio" class="ref-fallback">
-        <div class="ref-title">Vista Inicio</div>
-        <div class="ref-msg">Verificá que el archivo referenciado esté en la misma carpeta que index.html:</div>
-        <div class="ref-file">Inicio.html</div>
-        <button type="button" class="ref-retry" data-retry="frameInicio">Reintentar</button>
-      </div>
-    </div>
+  <header class="header-bar">
+    <span class="brand">DNPlus Filme</span>
+    <button type="button" class="search-btn" id="btnBuscarPelis">🔍 Buscar</button>
+  </header>
 
-    <!-- TV -->
-    <div id="panelTv" class="view-panel">
-      <iframe id="frameTv" class="view-frame" data-ref="Tv.html" title="TV"></iframe>
-      <div id="fbTv" class="ref-fallback">
-        <div class="ref-title">Vista TV</div>
-        <div class="ref-msg">Verificá que el archivo referenciado esté en la misma carpeta que index.html:</div>
-        <div class="ref-file">Tv.html</div>
-        <button type="button" class="ref-retry" data-retry="frameTv">Reintentar</button>
-      </div>
-    </div>
-
-    <!-- PERFIL -->
-    <div id="panelPerfil" class="view-panel">
-      <iframe id="framePerfil" class="view-frame" data-ref="Perfil.html" title="Perfil"></iframe>
-      <div id="fbPerfil" class="ref-fallback">
-        <div class="ref-title">Vista Perfil</div>
-        <div class="ref-msg">Verificá que el archivo referenciado esté en la misma carpeta que index.html:</div>
-        <div class="ref-file">Perfil.html</div>
-        <button type="button" class="ref-retry" data-retry="framePerfil">Reintentar</button>
-      </div>
-    </div>
+  <div class="search-bar" id="barraBusqueda">
+    <input type="text" class="search-input" id="inputPeli" placeholder="Buscar película..." />
   </div>
 
-  <!-- BARRA ESTÁTICA: INICIO - TV - PERFIL (SOLO ÍCONOS) -->
-  <nav class="static-nav-bar" aria-label="Navegación">
-    <button type="button" class="nav-icon-btn active" data-panel="panelInicio" data-frame="frameInicio" aria-label="Inicio">
-      <img id="refIconInicio" src="inició.png" alt="" />
-    </button>
-    <button type="button" class="nav-icon-btn" data-panel="panelTv" data-frame="frameTv" aria-label="TV">
-      <img id="refIconTv" src="television.png" alt="" />
-    </button>
-    <button type="button" class="nav-icon-btn" data-panel="panelPerfil" data-frame="framePerfil" aria-label="Perfil">
-      <img id="refIconPerfil" src="perfil_de_user.png" alt="" />
-    </button>
-  </nav>
+  <div class="cats-scroll" id="filaCategorias">
+    <button type="button" class="cat-pill active" data-cat="todas">Todas</button>
+    <button type="button" class="cat-pill" data-cat="accion">Acción</button>
+    <button type="button" class="cat-pill" data-cat="terror">Terror</button>
+    <button type="button" class="cat-pill" data-cat="comedia">Comedia</button>
+    <button type="button" class="cat-pill" data-cat="drama">Drama</button>
+  </div>
+
+  <div class="movie-drawer" id="drawerPelicula">
+    <div class="movie-drawer-top">
+      <span id="tituloReproPeli">Reproduciendo</span>
+      <button type="button" class="close-drawer" id="btnCerrarPeli">Cerrar ✕</button>
+    </div>
+    <video id="videoPeli" controls playsinline></video>
+  </div>
+
+  <div class="hero-wrap" id="heroWrap">
+    <div class="hero-carousel" id="carruselHero"></div>
+    <div class="hero-dots" id="puntosHero"></div>
+  </div>
+
+  <main class="rows-wrap" id="contenedorFilas"></main>
 
   <script>
-    const ICON_REFS = {
-      refIconInicio: {
-        src: "inició.png",
-        fallback: "data:image/svg+xml;charset=UTF-8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5"></path><path d="M5 9.5V20h5v-6h4v6h5V9.5"></path></svg>')
+    const PELICULAS = [
+      {
+        titulo: "Idiocracia",
+        cat: "comedia",
+        img: "https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=800&q=70",
+        url: ""
       },
-      refIconTv: {
-        src: "television.png",
-        fallback: "data:image/svg+xml;charset=UTF-8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="14" rx="2"></rect><path d="M12 18v3"></path><path d="M8 21h8"></path><path d="M6.5 8.5h3M8 8.5v5M11.5 8.5l2.2 5 2.3-5"></path></svg>')
+      {
+        titulo: "Terror Profundo 3",
+        cat: "terror",
+        img: "https://images.unsplash.com/photo-1509248961158-e54f6934749c?auto=format&fit=crop&w=800&q=70",
+        url: ""
       },
-      refIconPerfil: {
-        src: "perfil_de_user.png",
-        fallback: "data:image/svg+xml;charset=UTF-8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="7.5" r="4"></circle><path d="M4 20c0-3.8 3.6-6.5 8-6.5s8 2.7 8 6.5"></path></svg>')
+      {
+        titulo: "Venganza de un tirador",
+        cat: "accion",
+        img: "https://images.unsplash.com/photo-1536440136628-849c177e76a1?auto=format&fit=crop&w=800&q=70",
+        url: ""
+      },
+      {
+        titulo: "Stockholm",
+        cat: "drama",
+        img: "https://images.unsplash.com/photo-1517604931442-7e0c8ed2963c?auto=format&fit=crop&w=800&q=70",
+        url: ""
+      },
+      {
+        titulo: "Coraje de mujer",
+        cat: "drama",
+        img: "https://images.unsplash.com/photo-1478720568477-152d9b164e26?auto=format&fit=crop&w=800&q=70",
+        url: ""
+      },
+      {
+        titulo: "Misión Nocturna",
+        cat: "accion",
+        img: "https://images.unsplash.com/photo-1518676590629-3dcbd9c5a5c9?auto=format&fit=crop&w=800&q=70",
+        url: ""
       }
-    };
+    ];
 
-    const FB_MAP = {
-      frameInicio: "fbInicio",
-      frameTv: "fbTv",
-      framePerfil: "fbPerfil"
-    };
+    let catActual = "todas";
+    let slideIdx = 0;
+    let timerSlide = null;
 
-    Object.keys(ICON_REFS).forEach((id) => {
-      const img = document.getElementById(id);
-      if (!img) return;
-      img.onerror = function () {
-        if (this.dataset.fbApplied) return;
-        this.dataset.fbApplied = "1";
-        this.src = ICON_REFS[id].fallback;
-      };
-      img.src = ICON_REFS[id].src;
-    });
-
-    function cargarFrame(frameId) {
-      const fr = document.getElementById(frameId);
-      const fb = document.getElementById(FB_MAP[frameId]);
-      if (!fr) return;
-      const ref = fr.dataset.ref;
-      if (!ref) return;
-
-      if (fb) fb.classList.remove("show");
-
-      fr.onload = function () {
-        try {
-          const doc = fr.contentDocument || fr.contentWindow?.document;
-          if (!doc || !doc.body || doc.body.innerHTML.trim() === "") {
-            if (fb) fb.classList.add("show");
-          } else {
-            if (fb) fb.classList.remove("show");
-          }
-        } catch (e) {
-          if (fb) fb.classList.remove("show");
-        }
-      };
-
-      fr.onerror = function () {
-        if (fb) fb.classList.add("show");
-      };
-
-      fr.src = ref;
+    function abrirPelicula(peli) {
+      document.getElementById("heroWrap").style.display = "none";
+      const drawer = document.getElementById("drawerPelicula");
+      const vid = document.getElementById("videoPeli");
+      document.getElementById("tituloReproPeli").textContent = peli.titulo;
+      drawer.classList.add("open");
+      if (peli.url) {
+        vid.src = peli.url;
+        vid.play().catch(() => {});
+      }
     }
 
-    const botonesNav = document.querySelectorAll(".nav-icon-btn");
-    const paneles = document.querySelectorAll(".view-panel");
+    function cerrarPelicula() {
+      const vid = document.getElementById("videoPeli");
+      vid.pause();
+      vid.removeAttribute("src");
+      vid.load();
+      document.getElementById("drawerPelicula").classList.remove("open");
+      document.getElementById("heroWrap").style.display = "block";
+    }
 
-    botonesNav.forEach((btn) => {
+    function renderHero() {
+      const slides = PELICULAS.slice(0, 6);
+      const hero = document.getElementById("carruselHero");
+      const dots = document.getElementById("puntosHero");
+      hero.innerHTML = "";
+      dots.innerHTML = "";
+
+      slides.forEach((p, i) => {
+        const div = document.createElement("div");
+        div.className = `hero-slide ${i === slideIdx ? "active" : ""}`;
+        div.innerHTML = `<img src="${p.img}" alt="${p.titulo}"><div class="hero-caption">${p.titulo}</div>`;
+        div.onclick = () => abrirPelicula(p);
+        hero.appendChild(div);
+
+        const dot = document.createElement("button");
+        dot.type = "button";
+        dot.className = `hero-dot ${i === slideIdx ? "active" : ""}`;
+        dot.onclick = () => {
+          slideIdx = i;
+          renderHero();
+        };
+        dots.appendChild(dot);
+      });
+
+      clearInterval(timerSlide);
+      timerSlide = setInterval(() => {
+        slideIdx = (slideIdx + 1) % slides.length;
+        renderHero();
+      }, 4200);
+    }
+
+    function renderFilas() {
+      const q = document.getElementById("inputPeli").value.trim().toLowerCase();
+      const wrap = document.getElementById("contenedorFilas");
+      wrap.innerHTML = "";
+
+      const cats = [
+        { key: "accion", label: "Acción" },
+        { key: "terror", label: "Terror" },
+        { key: "comedia", label: "Comedia" },
+        { key: "drama", label: "Drama" }
+      ];
+
+      cats.forEach((c) => {
+        if (catActual !== "todas" && catActual !== c.key) return;
+        const items = PELICULAS.filter((p) =>
+          p.cat === c.key && (!q || p.titulo.toLowerCase().includes(q))
+        );
+        if (!items.length) return;
+
+        const sec = document.createElement("section");
+        sec.className = "row-section";
+        sec.innerHTML = `<h2 class="row-title">${c.label}</h2><div class="row-scroll"></div>`;
+        const row = sec.querySelector(".row-scroll");
+
+        items.forEach((p) => {
+          const card = document.createElement("div");
+          card.className = "movie-card";
+          card.innerHTML = `
+            <div class="movie-poster"><img src="${p.img}" alt="${p.titulo}"></div>
+            <div class="movie-name">${p.titulo}</div>
+          `;
+          card.onclick = () => abrirPelicula(p);
+          row.appendChild(card);
+        });
+
+        wrap.appendChild(sec);
+      });
+    }
+
+    document.getElementById("btnBuscarPelis").onclick = () => {
+      const b = document.getElementById("barraBusqueda");
+      b.classList.toggle("open");
+      if (b.classList.contains("open")) document.getElementById("inputPeli").focus();
+    };
+
+    document.getElementById("inputPeli").oninput = renderFilas;
+    document.getElementById("btnCerrarPeli").onclick = cerrarPelicula;
+
+    document.querySelectorAll(".cat-pill").forEach((btn) => {
       btn.onclick = () => {
-        const panelId = btn.dataset.panel;
-        const frameId = btn.dataset.frame;
-        botonesNav.forEach((b) => b.classList.toggle("active", b === btn));
-        paneles.forEach((p) => p.classList.toggle("active", p.id === panelId));
-        const fr = document.getElementById(frameId);
-        if (fr && !fr.getAttribute("src")) cargarFrame(frameId);
+        document.querySelectorAll(".cat-pill").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        catActual = btn.dataset.cat;
+        renderFilas();
       };
     });
 
-    document.querySelectorAll(".ref-retry").forEach((btn) => {
-      btn.onclick = () => cargarFrame(btn.dataset.retry);
-    });
-
-    cargarFrame("frameInicio");
-    setTimeout(() => {
-      cargarFrame("frameTv");
-      cargarFrame("framePerfil");
-    }, 350);
+    renderHero();
+    renderFilas();
   </script>
 </body>
 </html>
