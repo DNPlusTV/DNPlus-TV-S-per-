@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>DNPlus • Perfil</title>
+  <style>
+    :root {
+      --bg: #070b14;
+      --surface: #0e1526;
+      --surface-2: #16223b;
+      --border: rgba(148, 163, 184, 0.16);
+      --text: #ffffff;
+      --muted: #94a3b8;
+      --blue: #2563eb;
+      --cyan: #38bdf8;
+      --pink: #f472b6;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      min-height: 100vh;
+    }
+    .top-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      background: rgba(7, 11, 20, 0.96);
+      border-bottom: 1px solid var(--border);
+    }
+    .brand {
+      font-size: 1.08rem;
+      font-weight: 900;
+      color: var(--cyan);
+    }
+    .wrap {
+      max-width: 440px;
+      margin: 24px auto;
+      padding: 0 16px 24px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+    }
+    .card-title {
+      font-size: 1.05rem;
+      font-weight: 800;
+      margin: 0 0 6px;
+    }
+    .card-sub {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin: 0 0 16px;
+    }
+    .field {
+      margin-bottom: 12px;
+    }
+    .label {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #cbd5e1;
+      margin-bottom: 6px;
+    }
+    .input {
+      width: 100%;
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.92rem;
+      outline: none;
+    }
+    .input:focus {
+      border-color: var(--cyan);
+    }
+    .btn-primary {
+      width: 100%;
+      background: linear-gradient(135deg, var(--blue), var(--cyan));
+      color: #ffffff;
+      border: 0;
+      border-radius: 10px;
+      padding: 11px 14px;
+      font-size: 0.92rem;
+      font-weight: 800;
+      cursor: pointer;
+      margin-top: 4px;
+    }
+    .btn-secondary {
+      width: 100%;
+      background: var(--surface-2);
+      color: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 8px;
+    }
+    .error-msg {
+      color: var(--pink);
+      font-size: 0.78rem;
+      font-weight: 700;
+      min-height: 18px;
+      margin-top: 6px;
+    }
+
+    /* PERFIL REGISTRADO */
+    .profile-box {
+      display: none;
+      text-align: center;
+    }
+    .profile-box.active {
+      display: block;
+    }
+    .avatar {
+      width: 64px;
+      height: 64px;
+      margin: 0 auto 12px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, var(--blue), var(--cyan));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.5rem;
+      font-weight: 900;
+      color: #ffffff;
+    }
+    .profile-name {
+      font-size: 1.08rem;
+      font-weight: 800;
+      margin-bottom: 4px;
+    }
+    .profile-email {
+      font-size: 0.86rem;
+      color: var(--cyan);
+      word-break: break-all;
+      margin-bottom: 16px;
+    }
+  </style>
+</head>
+<body>
+  <header class="top-header">
+    <span class="brand">DNPlus Perfil</span>
+  </header>
+
+  <main class="wrap">
+    <!-- FORMULARIO CORTO DE REGISTRO POR CORREO -->
+    <section class="card" id="registerCard">
+      <h1 class="card-title">Crear perfil</h1>
+      <p class="card-sub">Solo tu nombre y correo para guardar tu cuenta.</p>
+
+      <form id="profileForm" novalidate>
+        <div class="field">
+          <label class="label" for="inputNombre">Nombre</label>
+          <input class="input" id="inputNombre" type="text" placeholder="Ej: David" required />
+        </div>
+
+        <div class="field">
+          <label class="label" for="inputCorreo">Correo electrónico</label>
+          <input class="input" id="inputCorreo" type="email" placeholder="tu-correo@ejemplo.com" required />
+        </div>
+
+        <button class="btn-primary" type="submit">Registrar con correo</button>
+        <div class="error-msg" id="errorMsg"></div>
+      </form>
+    </section>
+
+    <!-- PERFIL YA CREADO -->
+    <section class="card profile-box" id="profileBox">
+      <div class="avatar" id="avatarLetra">D</div>
+      <div class="profile-name" id="mostrarNombre">Usuario</div>
+      <div class="profile-email" id="mostrarCorreo">correo@ejemplo.com</div>
+      <button class="btn-secondary" type="button" id="btnEditar">Editar datos</button>
+      <button class="btn-secondary" type="button" id="btnCerrar">Cerrar sesión</button>
+    </section>
+  </main>
+
+  <script>
+    const STORAGE_PERFIL = "dnplus_perfil_correo_v1";
+
+    function leerPerfil() {
+      try {
+        const raw = localStorage.getItem(STORAGE_PERFIL);
+        return raw ? JSON.parse(raw) : null;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function guardarPerfil(data) {
+      try {
+        localStorage.setItem(STORAGE_PERFIL, JSON.stringify(data));
+      } catch (e) {}
+    }
+
+    function borrarPerfil() {
+      try {
+        localStorage.removeItem(STORAGE_PERFIL);
+      } catch (e) {}
+    }
+
+    function correoValido(correo) {
+      return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(correo || "").trim());
+    }
+
+    function pintarVista() {
+      const perfil = leerPerfil();
+      const regCard = document.getElementById("registerCard");
+      const profBox = document.getElementById("profileBox");
+
+      if (perfil && perfil.correo) {
+        regCard.style.display = "none";
+        profBox.classList.add("active");
+        const nombre = perfil.nombre || "Usuario";
+        document.getElementById("avatarLetra").textContent = nombre.trim().charAt(0).toUpperCase() || "U";
+        document.getElementById("mostrarNombre").textContent = nombre;
+        document.getElementById("mostrarCorreo").textContent = perfil.correo;
+      } else {
+        profBox.classList.remove("active");
+        regCard.style.display = "block";
+      }
+    }
+
+    document.getElementById("profileForm").onsubmit = (ev) => {
+      ev.preventDefault();
+      const nombre = document.getElementById("inputNombre").value.trim();
+      const correo = document.getElementById("inputCorreo").value.trim().toLowerCase();
+      const errEl = document.getElementById("errorMsg");
+
+      if (!nombre) {
+        errEl.textContent = "Escribí tu nombre.";
+        return;
+      }
+      if (!correoValido(correo)) {
+        errEl.textContent = "Ingresá un correo válido.";
+        return;
+      }
+
+      errEl.textContent = "";
+      guardarPerfil({ nombre, correo, creadoEn: Date.now() });
+      pintarVista();
+    };
+
+    document.getElementById("btnEditar").onclick = () => {
+      const perfil = leerPerfil();
+      if (perfil) {
+        document.getElementById("inputNombre").value = perfil.nombre || "";
+        document.getElementById("inputCorreo").value = perfil.correo || "";
+      }
+      document.getElementById("profileBox").classList.remove("active");
+      document.getElementById("registerCard").style.display = "block";
+    };
+
+    document.getElementById("btnCerrar").onclick = () => {
+      borrarPerfil();
+      document.getElementById("profileForm").reset();
+      document.getElementById("errorMsg").textContent = "";
+      pintarVista();
+    };
+
+    pintarVista();
+  </script>
+</body>
+</html>
