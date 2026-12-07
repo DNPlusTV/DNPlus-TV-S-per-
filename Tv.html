@@ -28,10 +28,9 @@
     .app {
       max-width: 1280px;
       margin: 0 auto;
-      padding-bottom: 78px;
+      padding-bottom: 24px;
     }
 
-    /* ZONA FIJA ARRIBA */
     .top-fixed {
       position: sticky;
       top: 0;
@@ -77,7 +76,6 @@
       cursor: pointer;
     }
 
-    /* REPRODUCTOR CON PANTALLA NEGRA Y LOADER AZUL RESALTANTE */
     .player-box {
       position: relative;
       width: 100%;
@@ -139,7 +137,6 @@
       to { transform: rotate(360deg); }
     }
 
-    /* OVERLAY EN PANTALLA COMPLETA / HORIZONTAL */
     .tv-overlay {
       display: none;
       position: fixed;
@@ -246,7 +243,6 @@
       border-radius: 3px;
     }
 
-    /* MENÚ LATERAL DOBLE SOBRE EL VIDEO */
     .tv-menu-modal {
       display: none;
       position: fixed;
@@ -311,7 +307,6 @@
     }
     .tv-ch-name.active-txt { color: #60a5fa; }
 
-    /* PESTAÑAS CATEGORÍA / FAVORITOS */
     .main-tabs {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -339,7 +334,6 @@
       background: var(--blue);
     }
 
-    /* FILA ÚNICA DESLIZABLE HORIZONTAL */
     .mix-h-scroll {
       display: flex;
       align-items: center;
@@ -370,7 +364,6 @@
       font-weight: 800;
     }
 
-    /* BUSCADOR DESPLEGABLE DESDE LUPA */
     .search-drawer {
       display: none;
       padding: 8px 12px;
@@ -405,7 +398,6 @@
       font-weight: 700;
     }
 
-    /* LISTA VERTICAL DE CANALES TV */
     .channels-list { display: flex; flex-direction: column; }
     .ch-row {
       display: flex;
@@ -484,46 +476,9 @@
       font-size: 0.75rem;
     }
 
-    /* BARRA INFERIOR SOLO TV */
-    .bottom-bar {
-      position: fixed;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      z-index: 45;
-      background: #0a101e;
-      border-top: 1px solid var(--border);
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      padding: 7px 0;
-    }
-    .b-btn {
-      background: none;
-      border: 0;
-      color: #cbd5e1;
-      font-size: 0.75rem;
-      font-weight: 700;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 3px;
-      cursor: pointer;
-    }
-    .b-btn svg {
-      width: 22px;
-      height: 22px;
-      stroke: currentColor;
-      fill: none;
-      stroke-width: 1.9;
-    }
-    .b-btn.active { color: var(--cyan); }
-
-    body.is-landscape .bottom-bar,
     body.is-landscape .header-bar,
     body.is-landscape .tv-side-col,
-    body.is-landscape #seccionCanales,
-    body.is-landscape #seccionCuenta {
+    body.is-landscape #seccionCanales {
       display: none !important;
     }
     body.is-landscape .player-box {
@@ -564,8 +519,8 @@
         flex-wrap: wrap;
         white-space: normal;
       }
-      #seccionCanales, #seccionCuenta { grid-area: list; }
-      .main-tabs, .bottom-bar { display: none !important; }
+      #seccionCanales { grid-area: list; }
+      .main-tabs { display: none !important; }
     }
   </style>
   <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
@@ -591,7 +546,6 @@
         <iframe id="iframeEl" class="embed-frame" style="display:none;" allowfullscreen allow="autoplay; encrypted-media"></iframe>
       </div>
 
-      <!-- CONTROLES EN PANTALLA COMPLETA / HORIZONTAL -->
       <div class="tv-overlay" id="tvOverlay">
         <div class="tv-top">
           <div class="tv-top-left">
@@ -613,7 +567,6 @@
         </div>
       </div>
 
-      <!-- MENÚ LATERAL DOBLE SOBRE EL VIDEO (SOLO TV) -->
       <div class="tv-menu-modal" id="tvMenuModal">
         <div class="tv-menu-cols">
           <div class="tv-cats-col" id="tvCatsCol">
@@ -650,7 +603,6 @@
         <button type="button" class="main-tab" id="tabFavoritos">Favoritos</button>
       </div>
 
-      <!-- CATEGORÍAS TV + PAÍSES -->
       <div class="mix-h-scroll" id="filaMezclada">
         <button type="button" class="mix-item active" data-tipo="cat" data-val="todos">Todos</button>
         <button type="button" class="mix-item" data-tipo="cat" data-val="tv">TV en Vivo</button>
@@ -676,7 +628,6 @@
       </div>
     </div>
 
-    <!-- CANALES TV -->
     <div id="seccionCanales">
       <div class="search-drawer" id="searchDrawer">
         <input type="text" class="search-input" id="buscarInput" placeholder="Buscar canal de TV..." />
@@ -689,26 +640,7 @@
 
       <div class="channels-list" id="listaCanales"></div>
     </div>
-
-    <!-- CUENTA -->
-    <div id="seccionCuenta" style="display:none;padding:16px 14px;">
-      <div style="font-size:1.05rem;font-weight:800;color:#ffffff;margin-bottom:6px;">DNPlus TV • Señal en Vivo</div>
-      <div style="font-size:0.85rem;color:#cbd5e1;margin-bottom:14px;">Recibe canales y transmisiones en vivo desde el Panel de Emisión.</div>
-      <button type="button" class="btn-tv" id="btnVolverTvCuenta">Ver canales TV</button>
-    </div>
   </div>
-
-  <!-- BARRA INFERIOR SOLO TV -->
-  <nav class="bottom-bar" id="bottomBar">
-    <button type="button" class="b-btn active" id="btnNavTvIcon" title="TV">
-      <svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="13" rx="2"></rect><path d="M8 2l4 4 4-4"></path></svg>
-      <span>TV</span>
-    </button>
-    <button type="button" class="b-btn" id="btnNavCuentaIcon" title="Cuenta">
-      <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"></circle><path d="M4 20c1.8-4 14.2-4 16 0"></path></svg>
-      <span>Cuenta</span>
-    </button>
-  </nav>
 
   <script>
     const FAV_STORAGE = "dnplus_viewer_favs_v1";
@@ -1125,17 +1057,6 @@
       else llenarColumnaCanalesTv("cat", activeCatBtn.dataset.tcat);
     }
 
-    function seleccionarVista(vista) {
-      document.getElementById("seccionCanales").style.display = vista === "tv" ? "block" : "none";
-      document.getElementById("seccionCuenta").style.display = vista === "cuenta" ? "block" : "none";
-      document.getElementById("btnNavTvIcon").classList.toggle("active", vista === "tv");
-      document.getElementById("btnNavCuentaIcon").classList.toggle("active", vista === "cuenta");
-      if (vista === "tv") {
-        renderizarCanales();
-        reproducirPrimeroDeTvSiCorresponde(listaActivaRepro);
-      }
-    }
-
     const videoElement = document.getElementById("videoEl");
     ["playing", "canplay", "error"].forEach(evName => {
       videoElement.addEventListener(evName, ocultarLoaderAzul);
@@ -1147,7 +1068,6 @@
         modoFavoritos = false;
         document.getElementById("tabCategoria").classList.add("active");
         document.getElementById("tabFavoritos").classList.remove("active");
-        seleccionarVista("tv");
 
         const tipo = btn.dataset.tipo;
         const val = btn.dataset.val;
@@ -1233,23 +1153,18 @@
       modoFavoritos = false;
       document.getElementById("tabCategoria").classList.add("active");
       document.getElementById("tabFavoritos").classList.remove("active");
-      seleccionarVista("TV");
+      renderizarCanales();
     };
 
     document.getElementById("tabFavoritos").onclick = () => {
       modoFavoritos = true;
       document.getElementById("tabFavoritos").classList.add("active");
       document.getElementById("tabCategoria").classList.remove("active");
-      document.getElementById("seccionCanales").style.display = "block";
-      document.getElementById("seccionCuenta").style.display = "none";
       renderizarCanales();
     };
 
     document.getElementById("buscarInput").oninput = renderizarCanales;
-    document.getElementById("btnVolverTvCuenta").onclick = () => seleccionarVista("Tv");
     document.getElementById("btnTvFull").onclick = activarPantallaCompleta;
-    document.getElementById("btnNavTvIcon").onclick = () => seleccionarVista("Tv");
-    document.getElementById("btnNavCuentaIcon").onclick = () => seleccionarVista("cuenta");
 
     window.addEventListener("storage", (ev) => {
       if (ev.key === "dnplus_live_signal" && ev.newValue) {
