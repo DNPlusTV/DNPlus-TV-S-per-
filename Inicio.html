@@ -487,6 +487,8 @@
   <main class="rows-wrap" id="contenedorFilas"></main>
 
   <script>
+    const FALLBACK_IMG = "https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=800&q=70";
+
     const BASE_PELICULAS = [
       {
         titulo: "Idiocracia",
@@ -552,7 +554,6 @@
       "dnplus/canal5/DNPLUS-CANAL5-OFICIAL",
       "canal5-dnplus-senal-vivo"
     ];
-    const FALLBACK_IMG = "https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=800&q=70";
 
     let PELICULAS = [...BASE_PELICULAS];
     let peliculaActiva = null;
@@ -585,52 +586,60 @@
       if (!titulo && !url) return null;
 
       const finalTitulo = titulo || "Título sin nombre";
+      const imgRaw = String(raw.img || raw.image || "").trim();
+      const imgSegura = /^https?:\/\//i.test(imgRaw) ? imgRaw : FALLBACK_IMG;
+
       return {
         titulo: finalTitulo,
         cat,
         saga: String(raw.saga || detectarSaga(finalTitulo)).trim(),
         descripcion: String(raw.synopsis || raw.descripcion || "Sin descripción disponible.").trim(),
-        img: String(raw.img || raw.image || FALLBACK_IMG).trim() || FALLBACK_IMG,
+        img: imgSegura,
         url
       };
     }
 
     function fusionarConPanel(rawPayload) {
-      if (!rawPayload) return;
-      let data = rawPayload;
-      if (typeof rawPayload === "string") {
-        try { data = JSON.parse(rawPayload); } catch (e) { return; }
-      }
-      const listaPanel = Array.isArray(data?.channels) ? data.channels : Array.isArray(data) ? data : [];
-      if (!listaPanel.length) return;
+      try {
+        if (!rawPayload) return;
+        let data = rawPayload;
+        if (typeof rawPayload === "string") {
+          data = JSON.parse(rawPayload);
+        }
+        const listaPanel = Array.isArray(data?.channels) ? data.channels : Array.isArray(data) ? data : [];
+        if (!listaPanel.length) return;
 
-      const recibidas = listaPanel
-        .map(normalizarPeliculaPanel)
-        .filter(Boolean);
+        const recibidas = listaPanel
+          .map(normalizarPeliculaPanel)
+          .filter(Boolean);
 
-      if (!recibidas.length) return;
+        if (!recibidas.length) return;
 
-      const mapa = new Map();
-      recibidas.forEach((p) => {
-        const clave = `${p.titulo.toLowerCase()}|${p.url}`;
-        mapa.set(clave, p);
-      });
-      BASE_PELICULAS.forEach((p) => {
-        const clave = `${p.titulo.toLowerCase()}|${p.url}`;
-        if (!mapa.has(clave)) mapa.set(clave, p);
-      });
+        const mapa = new Map();
+        recibidas.forEach((p) => {
+          const clave = `${p.titulo.toLowerCase()}|${p.url}`;
+          mapa.set(clave, p);
+        });
+        BASE_PELICULAS.forEach((p) => {
+          const clave = `${p.titulo.toLowerCase()}|${p.url}`;
+          if (!mapa.has(clave)) mapa.set(clave, p);
+        });
 
-      PELICULAS = Array.from(mapa.values());
-      slideIdx = 0;
-      renderHero();
-      renderFilas();
+        const fusionadas = Array.from(mapa.values());
+        if (!fusionadas.length) return;
 
-      if (peliculaActiva && document.getElementById("zonaReproductorYRelacionados").classList.contains("visible")) {
-        const actualizada = PELICULAS.find((item) => item.titulo === peliculaActiva.titulo) || peliculaActiva;
-        peliculaActiva = actualizada;
-        actualizarDescripcion(actualizada);
-        renderRelacionados(actualizada);
-      }
+        PELICULAS = fusionadas;
+        slideIdx = 0;
+        renderHero();
+        renderFilas();
+
+        if (peliculaActiva && document.getElementById("zonaReproductorYRelacionados")?.classList.contains("visible")) {
+          const actualizada = PELICULAS.find((item) => item.titulo === peliculaActiva.titulo) || peliculaActiva;
+          peliculaActiva = actualizada;
+          actualizarDescripcion(actualizada);
+          renderRelacionados(actualizada);
+        }
+      } catch (e) {}
     }
 
     function leerSignalLocal() {
@@ -641,24 +650,28 @@
     }
 
     function iniciarEscuchaPanelMqtt() {
-      if (typeof mqtt === "undefined") return;
-      MQTT_BROKERS.forEach((brokerUrl) => {
-        try {
-          const client = mqtt.connect(brokerUrl, {
-            clientId: "dnplus_filme_" + Math.random().toString(16).slice(2, 10),
-            clean: true,
-            connectTimeout: 8000,
-            reconnectPeriod: 4000
-          });
-          client.on("connect", () => {
-            MQTT_TOPICS.forEach((topic) => client.subscribe(topic));
-            client.publish("dnplus/canal5/sync_request", JSON.stringify({ from: "inicio_filme", ts: Date.now() }));
-          });
-          client.on("message", (_topic, msg) => {
-            if (msg) fusionarConPanel(msg.toString());
-          });
-        } catch (e) {}
-      });
+      try {
+        if (typeof mqtt === "undefined") return;
+        MQTT_BROKERS.forEach((brokerUrl) => {
+          try {
+            const client = mqtt.connect(brokerUrl, {
+              clientId: "dnplus_filme_" + Math.random().toString(16).slice(2, 10),
+              clean: true,
+              connectTimeout: 8000,
+              reconnectPeriod: 4000
+            });
+            client.on("connect", () => {
+              try {
+                MQTT_TOPICS.forEach((topic) => client.subscribe(topic));
+                client.publish("dnplus/canal5/sync_request", JSON.stringify({ from: "inicio_filme", ts: Date.now() }));
+              } catch (e) {}
+            });
+            client.on("message", (_topic, msg) => {
+              if (msg) fusionarConPanel(msg.toString());
+            });
+          } catch (e) {}
+        });
+      } catch (e) {}
     }
 
     function mostrarLoaderPeli(texto = "Cargando...") {
@@ -833,80 +846,21 @@
       }
     }
 
-    document.getElementById("playerStage").addEventListener("click", (ev) => {
-      if (ev.target.closest(".player-bottom-bar")) return;
-      const bar = document.getElementById("playerBottomBar");
-      if (bar.classList.contains("shown") && !fijadoBarra) {
-        bar.classList.remove("shown");
-        clearTimeout(timerBarra);
-      } else {
-        mostrarBarraControlesTemporal();
-      }
-    });
-
-    document.getElementById("btnBarCat").onclick = (ev) => {
-      ev.stopPropagation();
-      const idx = (ORDEN_CATS.indexOf(catActual) + 1) % ORDEN_CATS.length;
-      catActual = ORDEN_CATS[idx];
-      document.querySelectorAll(".cat-pill").forEach((b) => b.classList.toggle("active", b.dataset.cat === catActual));
-      renderFilas();
-      mostrarBarraControlesTemporal();
-    };
-
-    document.getElementById("btnBarPrev").onclick = (ev) => {
-      ev.stopPropagation();
-      if (historialPelis.length > 1) {
-        historialPelis.pop();
-        const prev = historialPelis[historialPelis.length - 1];
-        seleccionarPelicula(prev, false, false);
-      }
-      mostrarBarraControlesTemporal();
-    };
-
-    document.getElementById("btnBarCal").onclick = (ev) => {
-      ev.stopPropagation();
-      calidadIdx = (calidadIdx + 1) % CALIDADES.length;
-      document.getElementById("peliCalTag").textContent = CALIDADES[calidadIdx];
-      aplicarCalidadPeli();
-      mostrarBarraControlesTemporal();
-    };
-
-    document.getElementById("btnBarFijar").onclick = (ev) => {
-      ev.stopPropagation();
-      fijadoBarra = !fijadoBarra;
-      const btn = document.getElementById("btnBarFijar");
-      btn.textContent = fijadoBarra ? "🔒 Fijado" : "🔓 Fijar";
-      btn.classList.toggle("locked", fijadoBarra);
-      if (fijadoBarra) {
-        document.getElementById("playerBottomBar").classList.add("shown");
-        clearTimeout(timerBarra);
-      } else {
-        mostrarBarraControlesTemporal();
-      }
-    };
-
-    document.getElementById("btnMostrarCarrusel").onclick = () => {
-      setVistaReproductorActiva(false);
-      document.getElementById("heroWrap").scrollIntoView({ behavior: "smooth", block: "nearest" });
-    };
-
-    const vidEl = document.getElementById("videoPeli");
-    ["playing", "canplay", "error"].forEach((ev) => {
-      vidEl.addEventListener(ev, ocultarLoaderPeli);
-    });
-    vidEl.addEventListener("waiting", () => mostrarLoaderPeli("Cargando..."));
-
     function renderHero() {
-      const slides = PELICULAS.slice(0, 6);
+      const fuente = PELICULAS.length ? PELICULAS : BASE_PELICULAS;
+      const slides = fuente.slice(0, 6);
       const hero = document.getElementById("carruselHero");
       const dots = document.getElementById("puntosHero");
+      if (!hero || !dots) return;
+
+      if (slideIdx >= slides.length) slideIdx = 0;
       hero.innerHTML = "";
       dots.innerHTML = "";
 
       slides.forEach((p, i) => {
         const div = document.createElement("div");
         div.className = `hero-slide ${i === slideIdx ? "active" : ""}`;
-        div.innerHTML = `<img src="${p.img}" alt="${p.titulo}" onerror="this.onerror=null;this.src='${FALLBACK_IMG}'"><div class="hero-caption">${p.titulo}</div>`;
+        div.innerHTML = `<img src="${p.img || FALLBACK_IMG}" alt="${p.titulo}" onerror="this.onerror=null;this.src='${FALLBACK_IMG}'"><div class="hero-caption">${p.titulo}</div>`;
         div.onclick = () => seleccionarPelicula(p, true, true);
         hero.appendChild(div);
 
@@ -922,15 +876,18 @@
       });
 
       clearInterval(timerSlide);
-      timerSlide = setInterval(() => {
-        slideIdx = (slideIdx + 1) % slides.length;
-        renderHero();
-      }, 4200);
+      if (slides.length > 1) {
+        timerSlide = setInterval(() => {
+          slideIdx = (slideIdx + 1) % slides.length;
+          renderHero();
+        }, 4200);
+      }
     }
 
     function renderFilas() {
-      const q = document.getElementById("inputPeli").value.trim().toLowerCase();
+      const q = (document.getElementById("inputPeli")?.value || "").trim().toLowerCase();
       const wrap = document.getElementById("contenedorFilas");
+      if (!wrap) return;
       wrap.innerHTML = "";
 
       const cats = [
@@ -963,7 +920,7 @@
           const card = document.createElement("div");
           card.className = "movie-card";
           card.innerHTML = `
-            <div class="movie-poster"><img src="${p.img}" alt="${p.titulo}" onerror="this.onerror=null;this.src='${FALLBACK_IMG}'"></div>
+            <div class="movie-poster"><img src="${p.img || FALLBACK_IMG}" alt="${p.titulo}" onerror="this.onerror=null;this.src='${FALLBACK_IMG}'"></div>
             <div class="movie-name">${p.titulo}</div>
           `;
           card.onclick = () => seleccionarPelicula(p, true, true);
@@ -974,34 +931,99 @@
       });
     }
 
-    document.getElementById("btnBuscarPelis").onclick = () => {
-      const b = document.getElementById("barraBusqueda");
-      b.classList.toggle("open");
-      if (b.classList.contains("open")) document.getElementById("inputPeli").focus();
-    };
+    window.addEventListener("DOMContentLoaded", () => {
+      document.getElementById("playerStage").addEventListener("click", (ev) => {
+        if (ev.target.closest(".player-bottom-bar")) return;
+        const bar = document.getElementById("playerBottomBar");
+        if (bar.classList.contains("shown") && !fijadoBarra) {
+          bar.classList.remove("shown");
+          clearTimeout(timerBarra);
+        } else {
+          mostrarBarraControlesTemporal();
+        }
+      });
 
-    document.getElementById("inputPeli").oninput = renderFilas;
-
-    document.querySelectorAll(".cat-pill").forEach((btn) => {
-      btn.onclick = () => {
-        document.querySelectorAll(".cat-pill").forEach((b) => b.classList.remove("active"));
-        btn.classList.add("active");
-        catActual = btn.dataset.cat;
+      document.getElementById("btnBarCat").onclick = (ev) => {
+        ev.stopPropagation();
+        const idx = (ORDEN_CATS.indexOf(catActual) + 1) % ORDEN_CATS.length;
+        catActual = ORDEN_CATS[idx];
+        document.querySelectorAll(".cat-pill").forEach((b) => b.classList.toggle("active", b.dataset.cat === catActual));
         renderFilas();
+        mostrarBarraControlesTemporal();
       };
-    });
 
-    window.addEventListener("storage", (ev) => {
-      if (ev.key === "dnplus_live_signal" && ev.newValue) {
-        fusionarConPanel(ev.newValue);
-      }
-    });
+      document.getElementById("btnBarPrev").onclick = (ev) => {
+        ev.stopPropagation();
+        if (historialPelis.length > 1) {
+          historialPelis.pop();
+          const prev = historialPelis[historialPelis.length - 1];
+          seleccionarPelicula(prev, false, false);
+        }
+        mostrarBarraControlesTemporal();
+      };
 
-    setVistaReproductorActiva(false);
-    renderHero();
-    renderFilas();
-    leerSignalLocal();
-    iniciarEscuchaPanelMqtt();
+      document.getElementById("btnBarCal").onclick = (ev) => {
+        ev.stopPropagation();
+        calidadIdx = (calidadIdx + 1) % CALIDADES.length;
+        document.getElementById("peliCalTag").textContent = CALIDADES[calidadIdx];
+        aplicarCalidadPeli();
+        mostrarBarraControlesTemporal();
+      };
+
+      document.getElementById("btnBarFijar").onclick = (ev) => {
+        ev.stopPropagation();
+        fijadoBarra = !fijadoBarra;
+        const btn = document.getElementById("btnBarFijar");
+        btn.textContent = fijadoBarra ? "🔒 Fijado" : "🔓 Fijar";
+        btn.classList.toggle("locked", fijadoBarra);
+        if (fijadoBarra) {
+          document.getElementById("playerBottomBar").classList.add("shown");
+          clearTimeout(timerBarra);
+        } else {
+          mostrarBarraControlesTemporal();
+        }
+      };
+
+      document.getElementById("btnMostrarCarrusel").onclick = () => {
+        setVistaReproductorActiva(false);
+        document.getElementById("heroWrap").scrollIntoView({ behavior: "smooth", block: "nearest" });
+      };
+
+      const vidEl = document.getElementById("videoPeli");
+      ["playing", "canplay", "error"].forEach((ev) => {
+        vidEl.addEventListener(ev, ocultarLoaderPeli);
+      });
+      vidEl.addEventListener("waiting", () => mostrarLoaderPeli("Cargando..."));
+
+      document.getElementById("btnBuscarPelis").onclick = () => {
+        const b = document.getElementById("barraBusqueda");
+        b.classList.toggle("open");
+        if (b.classList.contains("open")) document.getElementById("inputPeli").focus();
+      };
+
+      document.getElementById("inputPeli").oninput = renderFilas;
+
+      document.querySelectorAll(".cat-pill").forEach((btn) => {
+        btn.onclick = () => {
+          document.querySelectorAll(".cat-pill").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          catActual = btn.dataset.cat;
+          renderFilas();
+        };
+      });
+
+      window.addEventListener("storage", (ev) => {
+        if (ev.key === "dnplus_live_signal" && ev.newValue) {
+          fusionarConPanel(ev.newValue);
+        }
+      });
+
+      setVistaReproductorActiva(false);
+      renderHero();
+      renderFilas();
+      leerSignalLocal();
+      iniciarEscuchaPanelMqtt();
+    });
   </script>
 </body>
 </html>
