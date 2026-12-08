@@ -715,4 +715,293 @@
           <div class="movie-poster"><img src="${rel.img}" alt="${rel.titulo}" onerror="this.onerror=null;this.src='${FALLBACK_IMG}'"></div>
           <div class="movie-name">${rel.titulo}</div>
         `;
-        card.onclick = () =>
+        card.onclick = () => seleccionarPelicula(rel, true, true);
+        fila.appendChild(card);
+      });
+
+      sec.classList.add("visible");
+    }
+
+    function aplicarCalidadPeli() {
+      if (!hlsPeli || !hlsPeli.levels || !hlsPeli.levels.length) return;
+      const modo = CALIDADES[calidadIdx];
+      if (modo === "AUTO") {
+        hlsPeli.currentLevel = -1;
+        return;
+      }
+      const targetH = modo === "720P" ? 720 : 480;
+      let mejor = -1;
+      let minDiff = Infinity;
+      hlsPeli.levels.forEach((lvl, i) => {
+        if (lvl.height) {
+          const diff = Math.abs(lvl.height - targetH);
+          if (diff < minDiff) {
+            minDiff = diff;
+            mejor = i;
+          }
+        }
+      });
+      if (mejor >= 0) hlsPeli.currentLevel = mejor;
+    }
+
+    function setVistaReproductorActiva(activa) {
+      document.getElementById("heroWrap").classList.toggle("hidden", activa);
+      document.getElementById("zonaReproductorYRelacionados").classList.toggle("visible", activa);
+    }
+
+    function seleccionarPelicula(peli, llevarAlReproductor = true, guardarHistorial = true) {
+      if (!peli) return;
+      peliculaActiva = peli;
+      const actual = historialPelis[historialPelis.length - 1];
+      if (guardarHistorial && (!actual || actual.titulo !== peli.titulo)) {
+        historialPelis.push(peli);
+      }
+
+      setVistaReproductorActiva(true);
+
+      const vid = document.getElementById("videoPeli");
+      const ifr = document.getElementById("iframePeli");
+      document.getElementById("tituloReproPeli").textContent = peli.titulo;
+      document.getElementById("estadoReproPeli").textContent = peli.cat.toUpperCase();
+      actualizarDescripcion(peli);
+      renderRelacionados(peli);
+
+      if (hlsPeli) {
+        hlsPeli.destroy();
+        hlsPeli = null;
+      }
+
+      const urlReal = String(peli.url || "").trim();
+      if (!urlReal) {
+        vid.pause();
+        vid.removeAttribute("src");
+        vid.load();
+        vid.style.display = "block";
+        ifr.style.display = "none";
+        mostrarLoaderPeli(peli.titulo);
+      } else {
+        mostrarLoaderPeli(peli.titulo);
+        const yt = extraerYouTube(urlReal);
+        const esEmbed = Boolean(yt) || (/embed|player|jwplayer/i.test(urlReal) && !/\.m3u8|\.mp4/i.test(urlReal));
+
+        if (esEmbed) {
+          vid.pause();
+          vid.removeAttribute("src");
+          vid.load();
+          vid.style.display = "none";
+          ifr.style.display = "block";
+          ifr.onload = () => setTimeout(ocultarLoaderPeli, 400);
+          ifr.src = yt || urlReal;
+        } else {
+          ifr.onload = null;
+          ifr.src = "";
+          ifr.style.display = "none";
+          vid.style.display = "block";
+
+          if (window.Hls && Hls.isSupported() && /\.m3u8/i.test(urlReal)) {
+            hlsPeli = new Hls({ enableWorker: true });
+            hlsPeli.loadSource(urlReal);
+            hlsPeli.attachMedia(vid);
+            hlsPeli.on(Hls.Events.MANIFEST_PARSED, () => {
+              aplicarCalidadPeli();
+              vid.play().catch(() => {});
+            });
+            hlsPeli.on(Hls.Events.ERROR, (_ev, data) => {
+              if (data && data.fatal) ocultarLoaderPeli();
+            });
+          } else {
+            vid.src = urlReal;
+            vid.load();
+            vid.play().catch(() => {});
+          }
+        }
+      }
+
+      if (llevarAlReproductor) {
+        document.getElementById("zonaReproductorYRelacionados").scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+    }
+
+    function mostrarBarraControlesTemporal() {
+      const bar = document.getElementById("playerBottomBar");
+      bar.classList.add("shown");
+      clearTimeout(timerBarra);
+      if (!fijadoBarra) {
+        timerBarra = setTimeout(() => {
+          if (!fijadoBarra) bar.classList.remove("shown");
+        }, 4500);
+      }
+    }
+
+    document.getElementById("playerStage").addEventListener("click", (ev) => {
+      if (ev.target.closest(".player-bottom-bar")) return;
+      const bar = document.getElementById("playerBottomBar");
+      if (bar.classList.contains("shown") && !fijadoBarra) {
+        bar.classList.remove("shown");
+        clearTimeout(timerBarra);
+      } else {
+        mostrarBarraControlesTemporal();
+      }
+    });
+
+    document.getElementById("btnBarCat").onclick = (ev) => {
+      ev.stopPropagation();
+      const idx = (ORDEN_CATS.indexOf(catActual) + 1) % ORDEN_CATS.length;
+      catActual = ORDEN_CATS[idx];
+      document.querySelectorAll(".cat-pill").forEach((b) => b.classList.toggle("active", b.dataset.cat === catActual));
+      renderFilas();
+      mostrarBarraControlesTemporal();
+    };
+
+    document.getElementById("btnBarPrev").onclick = (ev) => {
+      ev.stopPropagation();
+      if (historialPelis.length > 1) {
+        historialPelis.pop();
+        const prev = historialPelis[historialPelis.length - 1];
+        seleccionarPelicula(prev, false, false);
+      }
+      mostrarBarraControlesTemporal();
+    };
+
+    document.getElementById("btnBarCal").onclick = (ev) => {
+      ev.stopPropagation();
+      calidadIdx = (calidadIdx + 1) % CALIDADES.length;
+      document.getElementById("peliCalTag").textContent = CALIDADES[calidadIdx];
+      aplicarCalidadPeli();
+      mostrarBarraControlesTemporal();
+    };
+
+    document.getElementById("btnBarFijar").onclick = (ev) => {
+      ev.stopPropagation();
+      fijadoBarra = !fijadoBarra;
+      const btn = document.getElementById("btnBarFijar");
+      btn.textContent = fijadoBarra ? "🔒 Fijado" : "🔓 Fijar";
+      btn.classList.toggle("locked", fijadoBarra);
+      if (fijadoBarra) {
+        document.getElementById("playerBottomBar").classList.add("shown");
+        clearTimeout(timerBarra);
+      } else {
+        mostrarBarraControlesTemporal();
+      }
+    };
+
+    document.getElementById("btnMostrarCarrusel").onclick = () => {
+      setVistaReproductorActiva(false);
+      document.getElementById("heroWrap").scrollIntoView({ behavior: "smooth", block: "nearest" });
+    };
+
+    const vidEl = document.getElementById("videoPeli");
+    ["playing", "canplay", "error"].forEach((ev) => {
+      vidEl.addEventListener(ev, ocultarLoaderPeli);
+    });
+    vidEl.addEventListener("waiting", () => mostrarLoaderPeli("Cargando..."));
+
+    function renderHero() {
+      const slides = PELICULAS.slice(0, 6);
+      const hero = document.getElementById("carruselHero");
+      const dots = document.getElementById("puntosHero");
+      hero.innerHTML = "";
+      dots.innerHTML = "";
+
+      slides.forEach((p, i) => {
+        const div = document.createElement("div");
+        div.className = `hero-slide ${i === slideIdx ? "active" : ""}`;
+        div.innerHTML = `<img src="${p.img}" alt="${p.titulo}" onerror="this.onerror=null;this.src='${FALLBACK_IMG}'"><div class="hero-caption">${p.titulo}</div>`;
+        div.onclick = () => seleccionarPelicula(p, true, true);
+        hero.appendChild(div);
+
+        const dot = document.createElement("button");
+        dot.type = "button";
+        dot.className = `hero-dot ${i === slideIdx ? "active" : ""}`;
+        dot.onclick = (ev) => {
+          ev.stopPropagation();
+          slideIdx = i;
+          renderHero();
+        };
+        dots.appendChild(dot);
+      });
+
+      clearInterval(timerSlide);
+      timerSlide = setInterval(() => {
+        slideIdx = (slideIdx + 1) % slides.length;
+        renderHero();
+      }, 4200);
+    }
+
+    function renderFilas() {
+      const q = document.getElementById("inputPeli").value.trim().toLowerCase();
+      const wrap = document.getElementById("contenedorFilas");
+      wrap.innerHTML = "";
+
+      const cats = [
+        { key: "accion", label: "Acción" },
+        { key: "terror", label: "Terror" },
+        { key: "comedia", label: "Comedia" },
+        { key: "drama", label: "Drama" },
+        { key: "family", label: "Family" },
+        { key: "series", label: "Series" },
+        { key: "peliculas", label: "Películas" }
+      ];
+
+      cats.forEach((c) => {
+        if (catActual !== "todas" && catActual !== c.key) return;
+        const items = PELICULAS.filter((p) =>
+          p.cat === c.key &&
+          (!q ||
+            p.titulo.toLowerCase().includes(q) ||
+            p.descripcion.toLowerCase().includes(q) ||
+            (p.saga || "").toLowerCase().includes(q))
+        );
+        if (!items.length) return;
+
+        const sec = document.createElement("section");
+        sec.className = "row-section";
+        sec.innerHTML = `<h2 class="row-title">${c.label}</h2><div class="row-scroll"></div>`;
+        const row = sec.querySelector(".row-scroll");
+
+        items.forEach((p) => {
+          const card = document.createElement("div");
+          card.className = "movie-card";
+          card.innerHTML = `
+            <div class="movie-poster"><img src="${p.img}" alt="${p.titulo}" onerror="this.onerror=null;this.src='${FALLBACK_IMG}'"></div>
+            <div class="movie-name">${p.titulo}</div>
+          `;
+          card.onclick = () => seleccionarPelicula(p, true, true);
+          row.appendChild(card);
+        });
+
+        wrap.appendChild(sec);
+      });
+    }
+
+    document.getElementById("btnBuscarPelis").onclick = () => {
+      const b = document.getElementById("barraBusqueda");
+      b.classList.toggle("open");
+      if (b.classList.contains("open")) document.getElementById("inputPeli").focus();
+    };
+
+    document.getElementById("inputPeli").oninput = renderFilas;
+
+    document.querySelectorAll(".cat-pill").forEach((btn) => {
+      btn.onclick = () => {
+        document.querySelectorAll(".cat-pill").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        catActual = btn.dataset.cat;
+        renderFilas();
+      };
+    });
+
+    window.addEventListener("storage", (ev) => {
+      if (ev.key === "dnplus_live_signal" && ev.newValue) {
+        fusionarConPanel(ev.newValue);
+      }
+    });
+
+    setVistaReproductorActiva(false);
+    renderHero();
+    renderFilas();
+    leerSignalLocal();
+    iniciarEscuchaPanelMqtt();
+  </script>
+</body>
+</html>
