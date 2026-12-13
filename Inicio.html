@@ -970,6 +970,41 @@
       });
     }
 
+    function cargarPeliculaDesdeUrl() {
+      const params = new URLSearchParams(window.location.search);
+      const urlParam = (params.get("peli") || params.get("url") || "").trim();
+      if (!urlParam) return;
+
+      const tituloParam = (params.get("titulo") || "Película DNPlus").trim();
+      const catParam = (params.get("cat") || "comedia").trim().toLowerCase();
+      const durParam = Number(params.get("dur")) || 3360;
+      const imgParam = (
+        params.get("img") ||
+        "https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=800&q=70"
+      ).trim();
+      const descParam = (
+        params.get("desc") || "Reproducción directa en DNPlus Filme."
+      ).trim();
+
+      const encontrada = PELICULAS.find(
+        (p) =>
+          p.url === urlParam ||
+          p.titulo.toLowerCase() === tituloParam.toLowerCase()
+      );
+
+      const peliAEnviar = encontrada || {
+        titulo: tituloParam,
+        cat: catParam,
+        saga: "",
+        duracion: durParam,
+        descripcion: descParam,
+        img: imgParam,
+        url: urlParam
+      };
+
+      seleccionarPelicula(peliAEnviar, true);
+    }
+
     document.getElementById("btnBuscarPelis").onclick = () => {
       const b = document.getElementById("barraBusqueda");
       b.classList.toggle("open");
@@ -990,6 +1025,7 @@
     setVistaReproductorActiva(false);
     renderHero();
     renderFilas();
+    cargarPeliculaDesdeUrl();
   </script>
 </body>
 </html>
