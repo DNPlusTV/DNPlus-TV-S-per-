@@ -94,7 +94,6 @@
       border-color: transparent;
     }
 
-    /* CARRUSEL */
     .hero-wrap {
       padding: 12px 14px 4px;
     }
@@ -153,7 +152,6 @@
       background: var(--cyan);
     }
 
-    /* BLOQUE OCULTO HASTA TOCAR UNA PELÍCULA O CARRUSEL */
     .active-cinema-stage {
       display: none;
       margin: 12px 14px 6px;
@@ -221,96 +219,155 @@
       background: #000000;
       overflow: hidden;
       cursor: pointer;
+      user-select: none;
     }
-    .player-stage video,
-    .player-stage iframe {
+    .player-stage video {
       width: 100%;
       height: 100%;
       border: 0;
       display: block;
       background: #000000;
     }
-    .blue-loader {
+
+    .embed-crop-filme {
       position: absolute;
       inset: 0;
-      z-index: 12;
-      background: #000000;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
       display: none;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 9px;
+      background: #000000;
+      z-index: 2;
       pointer-events: none;
     }
-    .blue-loader.visible { display: flex; }
-    .blue-spinner {
-      width: 44px;
-      height: 44px;
-      border-radius: 50%;
-      border: 4px solid rgba(37, 99, 235, 0.25);
-      border-top-color: #38bdf8;
-      border-right-color: #2563eb;
-      box-shadow: 0 0 18px rgba(37, 99, 235, 0.85), 0 0 32px rgba(56, 189, 248, 0.45);
-      animation: spinBlue 0.8s linear infinite;
+    .embed-crop-filme.active { display: block; }
+    .embed-crop-filme.yt-cropped iframe {
+      position: absolute;
+      top: -96px;
+      left: -16%;
+      width: 132%;
+      height: calc(100% + 192px);
+      border: 0;
+      display: block;
+      background: #000000;
+      pointer-events: none;
     }
-    .blue-loader-text {
-      font-size: 0.73rem;
-      font-weight: 800;
-      letter-spacing: 0.5px;
-      color: #60a5fa;
-      text-transform: uppercase;
-    }
-    @keyframes spinBlue {
-      to { transform: rotate(360deg); }
+    .embed-crop-filme:not(.yt-cropped) iframe {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+      display: block;
+      background: #000000;
     }
 
-    /* BARRITA INFERIOR DE CONTROLES: SOLO VISIBLE AL TOCAR LA PANTALLA */
-    .player-bottom-bar {
+    .yt-shield-filme {
       position: absolute;
-      bottom: 10px;
-      left: 10px;
-      right: 10px;
-      z-index: 20;
+      inset: 0;
+      z-index: 6;
+      background: transparent;
+      cursor: pointer;
+      pointer-events: auto;
+    }
+
+    .dn-badge-filme {
+      position: absolute;
+      bottom: 6px;
+      right: 12px;
+      z-index: 12;
+      pointer-events: none;
+      background: rgba(7, 11, 20, 0.78);
+      border: 1px solid rgba(56, 189, 248, 0.55);
+      color: #38bdf8;
+      font-size: 0.68rem;
+      font-weight: 800;
+      line-height: 1.1;
+      padding: 2px 7px;
+      border-radius: 6px;
+    }
+
+    /* OCULTA AL INICIO; APARECE SOLO AL TOCAR LA PANTALLA */
+    .dn-chrono-bar {
+      position: absolute;
+      left: 12px;
+      right: 12px;
+      bottom: 26px;
+      z-index: 14;
       display: flex;
       align-items: center;
-      justify-content: space-around;
-      gap: 6px;
-      background: rgba(7, 11, 20, 0.8);
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      border-radius: 999px;
-      padding: 5px 8px;
+      gap: 8px;
       opacity: 0;
       pointer-events: none;
-      transition: opacity 0.18s ease;
+      transition: opacity 0.2s ease;
     }
-    .player-bottom-bar.shown {
+    .dn-chrono-bar.visible {
       opacity: 1;
       pointer-events: auto;
     }
-    .p-action {
-      background: none;
-      border: 0;
-      color: #ffffff;
-      font-size: 0.8rem;
-      font-weight: 700;
-      display: flex;
-      align-items: center;
-      gap: 4px;
-      cursor: pointer;
-      padding: 3px 6px;
-      white-space: nowrap;
-    }
-    .p-action.locked { color: var(--cyan); }
-    .q-pill {
+    .dn-white-play-btn {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.95);
       background: #ffffff;
       color: #070b14;
-      font-size: 0.68rem;
+      font-size: 0.72rem;
       font-weight: 900;
-      padding: 1px 5px;
-      border-radius: 3px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex: 0 0 auto;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.85);
+    }
+    .dn-time-label {
+      font-size: 0.68rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: #ffffff;
+      white-space: nowrap;
+      flex: 0 0 auto;
+      text-shadow: 0 1px 5px rgba(0, 0, 0, 0.95);
+    }
+    .dn-chrono-track {
+      position: relative;
+      flex: 1;
+      height: 18px;
+      display: flex;
+      align-items: center;
+      cursor: pointer;
+      touch-action: none;
+    }
+    .dn-chrono-line {
+      position: relative;
+      width: 100%;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.28);
+      box-shadow: 0 1px 5px rgba(0, 0, 0, 0.8);
+    }
+    .dn-chrono-fill {
+      height: 100%;
+      width: 0%;
+      background: #ffffff;
+      border-radius: 999px;
+      transition: width 0.1s linear;
+    }
+    .dn-chrono-thumb {
+      position: absolute;
+      top: 50%;
+      left: 0%;
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 2px solid #070b14;
+      transform: translate(-50%, -50%);
+      box-shadow: 0 1px 6px rgba(0, 0, 0, 0.9);
+      transition: left 0.1s linear;
     }
 
-    /* DESCRIPCIÓN ABAJO DEL REPRODUCTOR */
     .movie-synopsis-box {
       padding: 11px 13px;
       background: var(--surface);
@@ -347,7 +404,6 @@
       color: #cbd5e1;
     }
 
-    /* RELACIONADOS / SAGA DEBAJO DE LA DESCRIPCIÓN */
     .related-section {
       margin-top: 12px;
       display: none;
@@ -360,7 +416,6 @@
       color: #ffffff;
     }
 
-    /* FILAS POR CATEGORÍA */
     .rows-wrap {
       padding: 4px 14px 28px;
     }
@@ -410,7 +465,6 @@
     }
   </style>
   <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
-  <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
 </head>
 <body>
   <header class="header-bar">
@@ -428,18 +482,13 @@
     <button type="button" class="cat-pill" data-cat="terror">Terror</button>
     <button type="button" class="cat-pill" data-cat="comedia">Comedia</button>
     <button type="button" class="cat-pill" data-cat="drama">Drama</button>
-    <button type="button" class="cat-pill" data-cat="family">Family</button>
-    <button type="button" class="cat-pill" data-cat="series">Series</button>
-    <button type="button" class="cat-pill" data-cat="peliculas">Películas</button>
   </div>
 
-  <!-- CARRUSEL VISIBLE AL ENTRAR -->
   <div class="hero-wrap" id="heroWrap">
     <div class="hero-carousel" id="carruselHero"></div>
     <div class="hero-dots" id="puntosHero"></div>
   </div>
 
-  <!-- REPRODUCTOR ESTÁTICO + DESCRIPCIÓN + RELACIONADOS (OCULTO HASTA TOCAR PELÍCULA/CARRUSEL) -->
   <div class="active-cinema-stage" id="zonaReproductorYRelacionados">
     <section class="static-player-zone" id="reproductorEstatico">
       <div class="now-playing-bar">
@@ -449,21 +498,27 @@
         </div>
         <span class="now-playing-tag" id="estadoReproPeli">COMEDIA</span>
       </div>
-      <div class="player-stage" id="playerStage">
-        <div class="blue-loader visible" id="peliLoader">
-          <div class="blue-spinner"></div>
-          <span class="blue-loader-text" id="peliLoaderText">Idiocracia</span>
-        </div>
-        <video id="videoPeli" controls playsinline></video>
-        <iframe id="iframePeli" style="display:none;" allowfullscreen allow="autoplay; encrypted-media"></iframe>
 
-        <!-- BARRITA SOLO AL TOCAR LA PANTALLA -->
-        <div class="player-bottom-bar" id="playerBottomBar">
-          <button type="button" class="p-action" id="btnBarCat">☰ Categoría</button>
-          <button type="button" class="p-action" id="btnBarPrev">↩ Anterior</button>
-          <button type="button" class="p-action" id="btnBarCal"><span class="q-pill" id="peliCalTag">AUTO</span> Calidad</button>
-          <button type="button" class="p-action" id="btnBarFijar">🔓 Fijar</button>
+      <div class="player-stage" id="playerStage">
+        <video id="videoPeli" playsinline></video>
+        <div class="embed-crop-filme" id="embedCropFilme">
+          <iframe id="iframePeli" allowfullscreen allow="autoplay; fullscreen; encrypted-media; picture-in-picture"></iframe>
         </div>
+        <div class="yt-shield-filme" id="ytShieldFilme"></div>
+
+        <div class="dn-chrono-bar" id="dnChronoBar">
+          <button type="button" class="dn-white-play-btn" id="dnWhitePlayBtn" title="Play / Pausa">⏯</button>
+          <span class="dn-time-label" id="dnCurTime">00:00</span>
+          <div class="dn-chrono-track" id="dnChronoTrack">
+            <div class="dn-chrono-line">
+              <div class="dn-chrono-fill" id="dnChronoFill"></div>
+            </div>
+            <div class="dn-chrono-thumb" id="dnChronoThumb"></div>
+          </div>
+          <span class="dn-time-label" id="dnTotTime">56:00</span>
+        </div>
+
+        <span class="dn-badge-filme">DNPlus TV</span>
       </div>
     </section>
 
@@ -483,25 +538,24 @@
     </section>
   </div>
 
-  <!-- FILAS POR CATEGORÍA -->
   <main class="rows-wrap" id="contenedorFilas"></main>
 
   <script>
-    const FALLBACK_IMG = "https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=800&q=70";
-
-    const BASE_PELICULAS = [
+    const PELICULAS = [
       {
         titulo: "Idiocracia",
         cat: "comedia",
         saga: "comedia-clasica",
+        duracion: 3360,
         descripcion: "Un hombre común despierta en un futuro donde la sociedad perdió el sentido común y enfrenta situaciones absurdas para sobrevivir.",
         img: "https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=800&q=70",
-        url: ""
+        url: "047tQSdtKxE"
       },
       {
         titulo: "Terror Profundo 3",
         cat: "terror",
         saga: "terror-marino",
+        duracion: 3360,
         descripcion: "Un grupo queda atrapado en aguas oscuras y aisladas donde una amenaza acecha cada movimiento bajo la superficie.",
         img: "https://images.unsplash.com/photo-1509248961158-e54f6934749c?auto=format&fit=crop&w=800&q=70",
         url: ""
@@ -510,6 +564,7 @@
         titulo: "Venganza de un tirador",
         cat: "accion",
         saga: "accion-extrema",
+        duracion: 3360,
         descripcion: "Tras ser traicionado, un experto tirador emprende una persecución implacable para ajustar cuentas contra quienes destruyeron su vida.",
         img: "https://images.unsplash.com/photo-1536440136628-849c177e76a1?auto=format&fit=crop&w=800&q=70",
         url: ""
@@ -518,6 +573,7 @@
         titulo: "Stockholm",
         cat: "drama",
         saga: "suspenso-drama",
+        duracion: 3360,
         descripcion: "Un tenso drama de suspenso y relaciones humanas donde el encierro y la presión cambian el rumbo de todos los involucrados.",
         img: "https://images.unsplash.com/photo-1517604931442-7e0c8ed2963c?auto=format&fit=crop&w=800&q=70",
         url: ""
@@ -526,6 +582,7 @@
         titulo: "Coraje de mujer",
         cat: "drama",
         saga: "suspenso-drama",
+        duracion: 3360,
         descripcion: "Una historia conmovedora de superación y lucha familiar frente a la adversidad, demostrando fuerza cuando todo parece en contra.",
         img: "https://images.unsplash.com/photo-1478720568477-152d9b164e26?auto=format&fit=crop&w=800&q=70",
         url: ""
@@ -534,158 +591,83 @@
         titulo: "Misión Nocturna",
         cat: "accion",
         saga: "accion-extrema",
+        duracion: 3360,
         descripcion: "Una operación encubierta en plena madrugada se complica y obliga a actuar rápido antes de que caiga el amanecer.",
         img: "https://images.unsplash.com/photo-1518676590629-3dcbd9c5a5c9?auto=format&fit=crop&w=800&q=70",
         url: ""
       }
     ];
 
-    const CATS_PERMITIDAS = ["accion", "terror", "comedia", "drama", "family", "series", "peliculas"];
-    const ORDEN_CATS = ["todas", ...CATS_PERMITIDAS];
-    const CALIDADES = ["AUTO", "720P", "480P"];
-    const MQTT_BROKERS = [
-      "wss://broker.emqx.io:8084/mqtt",
-      "wss://broker.hivemq.com:8884/mqtt",
-      "wss://test.mosquitto.org:8081/mqtt"
-    ];
-    const MQTT_TOPICS = [
-      "dnplus/canal5/live",
-      "dnplus/canal5/playlist",
-      "dnplus/canal5/DNPLUS-CANAL5-OFICIAL",
-      "canal5-dnplus-senal-vivo"
-    ];
+    const vidEl = document.getElementById("videoPeli");
+    const ifrEl = document.getElementById("iframePeli");
+    const shield = document.getElementById("ytShieldFilme");
+    const chronoBar = document.getElementById("dnChronoBar");
+    const playBtn = document.getElementById("dnWhitePlayBtn");
+    const chronoTrack = document.getElementById("dnChronoTrack");
+    const chronoFill = document.getElementById("dnChronoFill");
+    const chronoThumb = document.getElementById("dnChronoThumb");
+    const curTimeEl = document.getElementById("dnCurTime");
+    const totTimeEl = document.getElementById("dnTotTime");
 
-    let PELICULAS = [...BASE_PELICULAS];
-    let peliculaActiva = null;
     let catActual = "todas";
     let slideIdx = 0;
     let timerSlide = null;
     let hlsPeli = null;
-    let historialPelis = [];
-    let calidadIdx = 0;
-    let fijadoBarra = false;
-    let timerBarra = null;
 
-    function detectarSaga(titulo) {
-      const t = String(titulo || "").toLowerCase();
-      if (t.includes("batman")) return "batman";
-      if (t.includes("spider") || t.includes("hombre araña")) return "spiderman";
-      if (t.includes("loki")) return "loki";
-      if (t.includes("magnífico") || t.includes("magnificos")) return "magnificos";
-      return "";
+    let modoFilmeActual = "embed";
+    let reproduciendo = true;
+    let segActual = 0;
+    let duracionTotal = 3360;
+    let timerCrono = null;
+    let arrastrando = false;
+
+    function fmtMinSeg(seg) {
+      const s = Math.max(0, Math.floor(Number(seg) || 0));
+      const hrs = Math.floor(s / 3600);
+      const mins = Math.floor((s % 3600) / 60);
+      const secs = s % 60;
+      if (hrs > 0) {
+        return `${String(hrs).padStart(2, "0")}:${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+      }
+      return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
     }
 
-    function normalizarPeliculaPanel(raw) {
-      if (!raw || typeof raw !== "object") return null;
-      const catRaw = String(raw.category || raw.cat || "").toLowerCase().trim();
-      const cat = CATS_PERMITIDAS.includes(catRaw) ? catRaw : null;
-      if (!cat) return null;
-
-      const titulo = String(raw.title || raw.titulo || "").trim();
-      const url = String(raw.url || "").trim();
-      if (!titulo && !url) return null;
-
-      const finalTitulo = titulo || "Título sin nombre";
-      const imgRaw = String(raw.img || raw.image || "").trim();
-      const imgSegura = /^https?:\/\//i.test(imgRaw) ? imgRaw : FALLBACK_IMG;
-
-      return {
-        titulo: finalTitulo,
-        cat,
-        saga: String(raw.saga || detectarSaga(finalTitulo)).trim(),
-        descripcion: String(raw.synopsis || raw.descripcion || "Sin descripción disponible.").trim(),
-        img: imgSegura,
-        url
-      };
+    function pintarCrono() {
+      const total = Math.max(1, duracionTotal);
+      const pct = Math.min(100, Math.max(0, (segActual / total) * 100));
+      chronoFill.style.width = `${pct}%`;
+      chronoThumb.style.left = `${pct}%`;
+      curTimeEl.textContent = fmtMinSeg(segActual);
+      totTimeEl.textContent = fmtMinSeg(duracionTotal);
     }
 
-    function fusionarConPanel(rawPayload) {
+    function iniciarCrono() {
+      clearInterval(timerCrono);
+      timerCrono = setInterval(() => {
+        if (!reproduciendo || arrastrando || modoFilmeActual === "native") return;
+        segActual += 1;
+        if (segActual > duracionTotal) segActual = 0;
+        pintarCrono();
+      }, 1000);
+    }
+
+    function cmdYT(func, args = []) {
+      if (!ifrEl || !ifrEl.contentWindow) return;
       try {
-        if (!rawPayload) return;
-        let data = rawPayload;
-        if (typeof rawPayload === "string") {
-          data = JSON.parse(rawPayload);
-        }
-        const listaPanel = Array.isArray(data?.channels) ? data.channels : Array.isArray(data) ? data : [];
-        if (!listaPanel.length) return;
-
-        const recibidas = listaPanel
-          .map(normalizarPeliculaPanel)
-          .filter(Boolean);
-
-        if (!recibidas.length) return;
-
-        const mapa = new Map();
-        recibidas.forEach((p) => {
-          const clave = `${p.titulo.toLowerCase()}|${p.url}`;
-          mapa.set(clave, p);
-        });
-        BASE_PELICULAS.forEach((p) => {
-          const clave = `${p.titulo.toLowerCase()}|${p.url}`;
-          if (!mapa.has(clave)) mapa.set(clave, p);
-        });
-
-        const fusionadas = Array.from(mapa.values());
-        if (!fusionadas.length) return;
-
-        PELICULAS = fusionadas;
-        slideIdx = 0;
-        renderHero();
-        renderFilas();
-
-        if (peliculaActiva && document.getElementById("zonaReproductorYRelacionados")?.classList.contains("visible")) {
-          const actualizada = PELICULAS.find((item) => item.titulo === peliculaActiva.titulo) || peliculaActiva;
-          peliculaActiva = actualizada;
-          actualizarDescripcion(actualizada);
-          renderRelacionados(actualizada);
-        }
+        ifrEl.contentWindow.postMessage(JSON.stringify({ event: "command", func, args }), "*");
       } catch (e) {}
     }
 
-    function leerSignalLocal() {
-      try {
-        const saved = localStorage.getItem("dnplus_live_signal");
-        if (saved) fusionarConPanel(saved);
-      } catch (e) {}
+    function extraerIdYouTube(raw) {
+      const val = String(raw || "").trim();
+      const m = val.match(/(?:v=|\/embed\/|\/live\/|\/shorts\/|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
+      if (m) return m[1];
+      if (/^[A-Za-z0-9_-]{6,15}$/.test(val)) return val;
+      return null;
     }
 
-    function iniciarEscuchaPanelMqtt() {
-      try {
-        if (typeof mqtt === "undefined") return;
-        MQTT_BROKERS.forEach((brokerUrl) => {
-          try {
-            const client = mqtt.connect(brokerUrl, {
-              clientId: "dnplus_filme_" + Math.random().toString(16).slice(2, 10),
-              clean: true,
-              connectTimeout: 8000,
-              reconnectPeriod: 4000
-            });
-            client.on("connect", () => {
-              try {
-                MQTT_TOPICS.forEach((topic) => client.subscribe(topic));
-                client.publish("dnplus/canal5/sync_request", JSON.stringify({ from: "inicio_filme", ts: Date.now() }));
-              } catch (e) {}
-            });
-            client.on("message", (_topic, msg) => {
-              if (msg) fusionarConPanel(msg.toString());
-            });
-          } catch (e) {}
-        });
-      } catch (e) {}
-    }
-
-    function mostrarLoaderPeli(texto = "Cargando...") {
-      document.getElementById("peliLoaderText").textContent = texto;
-      document.getElementById("peliLoader").classList.add("visible");
-    }
-
-    function ocultarLoaderPeli() {
-      document.getElementById("peliLoader").classList.remove("visible");
-    }
-
-    function extraerYouTube(url) {
-      const m = String(url || "").match(/(?:youtube\.com\/(?:watch\?v=|embed\/|live\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
-      return m ? `https://www.youtube.com/embed/${m[1]}?autoplay=1` : null;
+    function construirEmbedYouTubeLimpio(ytId) {
+      return `https://www.youtube.com/embed/${encodeURIComponent(ytId)}?autoplay=1&playsinline=1&controls=0&rel=0&modestbranding=1&iv_load_policy=3&disablekb=1&enablejsapi=1`;
     }
 
     function actualizarDescripcion(peli) {
@@ -705,9 +687,8 @@
         return;
       }
 
-      const sagaActual = peli.saga || detectarSaga(peli.titulo);
-      const porSaga = sagaActual
-        ? PELICULAS.filter((item) => item.titulo !== peli.titulo && (item.saga === sagaActual || detectarSaga(item.titulo) === sagaActual))
+      const porSaga = peli.saga
+        ? PELICULAS.filter((item) => item.titulo !== peli.titulo && item.saga === peli.saga)
         : [];
       const porCat = PELICULAS.filter((item) => item.titulo !== peli.titulo && item.cat === peli.cat);
       const lista = porSaga.length ? porSaga : porCat;
@@ -725,36 +706,14 @@
         const card = document.createElement("div");
         card.className = "movie-card";
         card.innerHTML = `
-          <div class="movie-poster"><img src="${rel.img}" alt="${rel.titulo}" onerror="this.onerror=null;this.src='${FALLBACK_IMG}'"></div>
+          <div class="movie-poster"><img src="${rel.img}" alt="${rel.titulo}"></div>
           <div class="movie-name">${rel.titulo}</div>
         `;
-        card.onclick = () => seleccionarPelicula(rel, true, true);
+        card.onclick = () => seleccionarPelicula(rel, true);
         fila.appendChild(card);
       });
 
       sec.classList.add("visible");
-    }
-
-    function aplicarCalidadPeli() {
-      if (!hlsPeli || !hlsPeli.levels || !hlsPeli.levels.length) return;
-      const modo = CALIDADES[calidadIdx];
-      if (modo === "AUTO") {
-        hlsPeli.currentLevel = -1;
-        return;
-      }
-      const targetH = modo === "720P" ? 720 : 480;
-      let mejor = -1;
-      let minDiff = Infinity;
-      hlsPeli.levels.forEach((lvl, i) => {
-        if (lvl.height) {
-          const diff = Math.abs(lvl.height - targetH);
-          if (diff < minDiff) {
-            minDiff = diff;
-            mejor = i;
-          }
-        }
-      });
-      if (mejor >= 0) hlsPeli.currentLevel = mejor;
     }
 
     function setVistaReproductorActiva(activa) {
@@ -762,18 +721,18 @@
       document.getElementById("zonaReproductorYRelacionados").classList.toggle("visible", activa);
     }
 
-    function seleccionarPelicula(peli, llevarAlReproductor = true, guardarHistorial = true) {
+    function seleccionarPelicula(peli, llevarAlReproductor = true) {
       if (!peli) return;
-      peliculaActiva = peli;
-      const actual = historialPelis[historialPelis.length - 1];
-      if (guardarHistorial && (!actual || actual.titulo !== peli.titulo)) {
-        historialPelis.push(peli);
-      }
 
       setVistaReproductorActiva(true);
+      chronoBar.classList.remove("visible");
+      segActual = 0;
+      duracionTotal = Number(peli.duracion) || 3360;
+      reproduciendo = true;
+      playBtn.textContent = "⏯";
+      pintarCrono();
 
-      const vid = document.getElementById("videoPeli");
-      const ifr = document.getElementById("iframePeli");
+      const cropBox = document.getElementById("embedCropFilme");
       document.getElementById("tituloReproPeli").textContent = peli.titulo;
       document.getElementById("estadoReproPeli").textContent = peli.cat.toUpperCase();
       actualizarDescripcion(peli);
@@ -786,46 +745,46 @@
 
       const urlReal = String(peli.url || "").trim();
       if (!urlReal) {
-        vid.pause();
-        vid.removeAttribute("src");
-        vid.load();
-        vid.style.display = "block";
-        ifr.style.display = "none";
-        mostrarLoaderPeli(peli.titulo);
+        modoFilmeActual = "native";
+        vidEl.pause();
+        vidEl.removeAttribute("src");
+        vidEl.load();
+        vidEl.style.display = "block";
+        cropBox.classList.remove("active", "yt-cropped");
+        ifrEl.src = "";
+        clearInterval(timerCrono);
       } else {
-        mostrarLoaderPeli(peli.titulo);
-        const yt = extraerYouTube(urlReal);
-        const esEmbed = Boolean(yt) || (/embed|player|jwplayer/i.test(urlReal) && !/\.m3u8|\.mp4/i.test(urlReal));
+        const ytId = extraerIdYouTube(urlReal);
+        const esEmbedGenerico = !ytId && (/embed|player|jwplayer/i.test(urlReal) && !/\.m3u8|\.mp4/i.test(urlReal));
 
-        if (esEmbed) {
-          vid.pause();
-          vid.removeAttribute("src");
-          vid.load();
-          vid.style.display = "none";
-          ifr.style.display = "block";
-          ifr.onload = () => setTimeout(ocultarLoaderPeli, 400);
-          ifr.src = yt || urlReal;
+        if (ytId || esEmbedGenerico) {
+          modoFilmeActual = "embed";
+          vidEl.pause();
+          vidEl.removeAttribute("src");
+          vidEl.load();
+          vidEl.style.display = "none";
+          cropBox.classList.add("active");
+          cropBox.classList.toggle("yt-cropped", Boolean(ytId));
+          ifrEl.src = ytId ? construirEmbedYouTubeLimpio(ytId) : urlReal;
+          iniciarCrono();
         } else {
-          ifr.onload = null;
-          ifr.src = "";
-          ifr.style.display = "none";
-          vid.style.display = "block";
+          modoFilmeActual = "native";
+          clearInterval(timerCrono);
+          ifrEl.src = "";
+          cropBox.classList.remove("active", "yt-cropped");
+          vidEl.style.display = "block";
 
           if (window.Hls && Hls.isSupported() && /\.m3u8/i.test(urlReal)) {
             hlsPeli = new Hls({ enableWorker: true });
             hlsPeli.loadSource(urlReal);
-            hlsPeli.attachMedia(vid);
+            hlsPeli.attachMedia(vidEl);
             hlsPeli.on(Hls.Events.MANIFEST_PARSED, () => {
-              aplicarCalidadPeli();
-              vid.play().catch(() => {});
-            });
-            hlsPeli.on(Hls.Events.ERROR, (_ev, data) => {
-              if (data && data.fatal) ocultarLoaderPeli();
+              vidEl.play().catch(() => {});
             });
           } else {
-            vid.src = urlReal;
-            vid.load();
-            vid.play().catch(() => {});
+            vidEl.src = urlReal;
+            vidEl.load();
+            vidEl.play().catch(() => {});
           }
         }
       }
@@ -835,33 +794,119 @@
       }
     }
 
-    function mostrarBarraControlesTemporal() {
-      const bar = document.getElementById("playerBottomBar");
-      bar.classList.add("shown");
-      clearTimeout(timerBarra);
-      if (!fijadoBarra) {
-        timerBarra = setTimeout(() => {
-          if (!fijadoBarra) bar.classList.remove("shown");
-        }, 4500);
+    function buscarPorClienteX(clientX) {
+      const rect = chronoTrack.getBoundingClientRect();
+      if (!rect.width) return;
+      const ratio = Math.min(1, Math.max(0, (clientX - rect.left) / rect.width));
+      const nuevoSeg = Math.floor(ratio * duracionTotal);
+      segActual = nuevoSeg;
+      pintarCrono();
+
+      if (modoFilmeActual === "native" && Number.isFinite(vidEl.duration) && vidEl.duration > 0) {
+        vidEl.currentTime = ratio * vidEl.duration;
+      } else {
+        cmdYT("seekTo", [nuevoSeg, true]);
       }
     }
 
+    window.addEventListener("message", (event) => {
+      if (!event.data || typeof event.data !== "string") return;
+      try {
+        const data = JSON.parse(event.data);
+        if (data.event === "infoDelivery" && data.info && modoFilmeActual === "embed") {
+          if (typeof data.info.duration === "number" && data.info.duration > 0) {
+            duracionTotal = data.info.duration;
+          }
+          if (!arrastrando && typeof data.info.currentTime === "number" && data.info.currentTime >= 0) {
+            segActual = data.info.currentTime;
+          }
+          pintarCrono();
+        }
+      } catch (e) {}
+    });
+
+    ifrEl.addEventListener("load", () => {
+      setTimeout(() => {
+        try {
+          ifrEl.contentWindow.postMessage(JSON.stringify({ event: "listening" }), "*");
+        } catch (e) {}
+      }, 400);
+    });
+
+    vidEl.addEventListener("loadedmetadata", () => {
+      if (modoFilmeActual === "native" && Number.isFinite(vidEl.duration) && vidEl.duration > 0) {
+        duracionTotal = vidEl.duration;
+        pintarCrono();
+      }
+    });
+
+    vidEl.addEventListener("timeupdate", () => {
+      if (modoFilmeActual === "native" && !arrastrando) {
+        if (Number.isFinite(vidEl.duration) && vidEl.duration > 0) {
+          duracionTotal = vidEl.duration;
+        }
+        segActual = vidEl.currentTime || 0;
+        pintarCrono();
+      }
+    });
+
+    playBtn.addEventListener("click", (ev) => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      reproduciendo = !reproduciendo;
+      playBtn.textContent = reproduciendo ? "⏯" : "▶";
+      if (modoFilmeActual === "native") {
+        if (reproduciendo) vidEl.play().catch(() => {});
+        else vidEl.pause();
+      } else {
+        cmdYT(reproduciendo ? "playVideo" : "pauseVideo");
+      }
+    });
+
+    chronoTrack.addEventListener("pointerdown", (ev) => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      arrastrando = true;
+      chronoTrack.setPointerCapture(ev.pointerId);
+      buscarPorClienteX(ev.clientX);
+    });
+
+    chronoTrack.addEventListener("pointermove", (ev) => {
+      if (!arrastrando) return;
+      buscarPorClienteX(ev.clientX);
+    });
+
+    chronoTrack.addEventListener("pointerup", (ev) => {
+      if (!arrastrando) return;
+      arrastrando = false;
+      buscarPorClienteX(ev.clientX);
+    });
+
+    shield.addEventListener("click", (ev) => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      chronoBar.classList.toggle("visible");
+    });
+
+    document.getElementById("btnMostrarCarrusel").onclick = () => {
+      clearInterval(timerCrono);
+      chronoBar.classList.remove("visible");
+      setVistaReproductorActiva(false);
+      document.getElementById("heroWrap").scrollIntoView({ behavior: "smooth", block: "nearest" });
+    };
+
     function renderHero() {
-      const fuente = PELICULAS.length ? PELICULAS : BASE_PELICULAS;
-      const slides = fuente.slice(0, 6);
+      const slides = PELICULAS.slice(0, 6);
       const hero = document.getElementById("carruselHero");
       const dots = document.getElementById("puntosHero");
-      if (!hero || !dots) return;
-
-      if (slideIdx >= slides.length) slideIdx = 0;
       hero.innerHTML = "";
       dots.innerHTML = "";
 
       slides.forEach((p, i) => {
         const div = document.createElement("div");
         div.className = `hero-slide ${i === slideIdx ? "active" : ""}`;
-        div.innerHTML = `<img src="${p.img || FALLBACK_IMG}" alt="${p.titulo}" onerror="this.onerror=null;this.src='${FALLBACK_IMG}'"><div class="hero-caption">${p.titulo}</div>`;
-        div.onclick = () => seleccionarPelicula(p, true, true);
+        div.innerHTML = `<img src="${p.img}" alt="${p.titulo}"><div class="hero-caption">${p.titulo}</div>`;
+        div.onclick = () => seleccionarPelicula(p, true);
         hero.appendChild(div);
 
         const dot = document.createElement("button");
@@ -876,28 +921,22 @@
       });
 
       clearInterval(timerSlide);
-      if (slides.length > 1) {
-        timerSlide = setInterval(() => {
-          slideIdx = (slideIdx + 1) % slides.length;
-          renderHero();
-        }, 4200);
-      }
+      timerSlide = setInterval(() => {
+        slideIdx = (slideIdx + 1) % slides.length;
+        renderHero();
+      }, 4200);
     }
 
     function renderFilas() {
-      const q = (document.getElementById("inputPeli")?.value || "").trim().toLowerCase();
+      const q = document.getElementById("inputPeli").value.trim().toLowerCase();
       const wrap = document.getElementById("contenedorFilas");
-      if (!wrap) return;
       wrap.innerHTML = "";
 
       const cats = [
         { key: "accion", label: "Acción" },
         { key: "terror", label: "Terror" },
         { key: "comedia", label: "Comedia" },
-        { key: "drama", label: "Drama" },
-        { key: "family", label: "Family" },
-        { key: "series", label: "Series" },
-        { key: "peliculas", label: "Películas" }
+        { key: "drama", label: "Drama" }
       ];
 
       cats.forEach((c) => {
@@ -920,10 +959,10 @@
           const card = document.createElement("div");
           card.className = "movie-card";
           card.innerHTML = `
-            <div class="movie-poster"><img src="${p.img || FALLBACK_IMG}" alt="${p.titulo}" onerror="this.onerror=null;this.src='${FALLBACK_IMG}'"></div>
+            <div class="movie-poster"><img src="${p.img}" alt="${p.titulo}"></div>
             <div class="movie-name">${p.titulo}</div>
           `;
-          card.onclick = () => seleccionarPelicula(p, true, true);
+          card.onclick = () => seleccionarPelicula(p, true);
           row.appendChild(card);
         });
 
@@ -931,99 +970,26 @@
       });
     }
 
-    window.addEventListener("DOMContentLoaded", () => {
-      document.getElementById("playerStage").addEventListener("click", (ev) => {
-        if (ev.target.closest(".player-bottom-bar")) return;
-        const bar = document.getElementById("playerBottomBar");
-        if (bar.classList.contains("shown") && !fijadoBarra) {
-          bar.classList.remove("shown");
-          clearTimeout(timerBarra);
-        } else {
-          mostrarBarraControlesTemporal();
-        }
-      });
+    document.getElementById("btnBuscarPelis").onclick = () => {
+      const b = document.getElementById("barraBusqueda");
+      b.classList.toggle("open");
+      if (b.classList.contains("open")) document.getElementById("inputPeli").focus();
+    };
 
-      document.getElementById("btnBarCat").onclick = (ev) => {
-        ev.stopPropagation();
-        const idx = (ORDEN_CATS.indexOf(catActual) + 1) % ORDEN_CATS.length;
-        catActual = ORDEN_CATS[idx];
-        document.querySelectorAll(".cat-pill").forEach((b) => b.classList.toggle("active", b.dataset.cat === catActual));
+    document.getElementById("inputPeli").oninput = renderFilas;
+
+    document.querySelectorAll(".cat-pill").forEach((btn) => {
+      btn.onclick = () => {
+        document.querySelectorAll(".cat-pill").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        catActual = btn.dataset.cat;
         renderFilas();
-        mostrarBarraControlesTemporal();
       };
-
-      document.getElementById("btnBarPrev").onclick = (ev) => {
-        ev.stopPropagation();
-        if (historialPelis.length > 1) {
-          historialPelis.pop();
-          const prev = historialPelis[historialPelis.length - 1];
-          seleccionarPelicula(prev, false, false);
-        }
-        mostrarBarraControlesTemporal();
-      };
-
-      document.getElementById("btnBarCal").onclick = (ev) => {
-        ev.stopPropagation();
-        calidadIdx = (calidadIdx + 1) % CALIDADES.length;
-        document.getElementById("peliCalTag").textContent = CALIDADES[calidadIdx];
-        aplicarCalidadPeli();
-        mostrarBarraControlesTemporal();
-      };
-
-      document.getElementById("btnBarFijar").onclick = (ev) => {
-        ev.stopPropagation();
-        fijadoBarra = !fijadoBarra;
-        const btn = document.getElementById("btnBarFijar");
-        btn.textContent = fijadoBarra ? "🔒 Fijado" : "🔓 Fijar";
-        btn.classList.toggle("locked", fijadoBarra);
-        if (fijadoBarra) {
-          document.getElementById("playerBottomBar").classList.add("shown");
-          clearTimeout(timerBarra);
-        } else {
-          mostrarBarraControlesTemporal();
-        }
-      };
-
-      document.getElementById("btnMostrarCarrusel").onclick = () => {
-        setVistaReproductorActiva(false);
-        document.getElementById("heroWrap").scrollIntoView({ behavior: "smooth", block: "nearest" });
-      };
-
-      const vidEl = document.getElementById("videoPeli");
-      ["playing", "canplay", "error"].forEach((ev) => {
-        vidEl.addEventListener(ev, ocultarLoaderPeli);
-      });
-      vidEl.addEventListener("waiting", () => mostrarLoaderPeli("Cargando..."));
-
-      document.getElementById("btnBuscarPelis").onclick = () => {
-        const b = document.getElementById("barraBusqueda");
-        b.classList.toggle("open");
-        if (b.classList.contains("open")) document.getElementById("inputPeli").focus();
-      };
-
-      document.getElementById("inputPeli").oninput = renderFilas;
-
-      document.querySelectorAll(".cat-pill").forEach((btn) => {
-        btn.onclick = () => {
-          document.querySelectorAll(".cat-pill").forEach((b) => b.classList.remove("active"));
-          btn.classList.add("active");
-          catActual = btn.dataset.cat;
-          renderFilas();
-        };
-      });
-
-      window.addEventListener("storage", (ev) => {
-        if (ev.key === "dnplus_live_signal" && ev.newValue) {
-          fusionarConPanel(ev.newValue);
-        }
-      });
-
-      setVistaReproductorActiva(false);
-      renderHero();
-      renderFilas();
-      leerSignalLocal();
-      iniciarEscuchaPanelMqtt();
     });
+
+    setVistaReproductorActiva(false);
+    renderHero();
+    renderFilas();
   </script>
 </body>
 </html>
