@@ -1052,6 +1052,19 @@
       if (ytShieldElement) ytShieldElement.classList.remove("active");
     }
 
+    function detenerAlCambiarAPeliculas() {
+      detenerReproductor();
+      canalActualObj = null;
+      const tituloEl = document.getElementById("tvTituloCanal");
+      if (tituloEl) tituloEl.textContent = "DNPlus TV";
+      if (dnSeekFill) dnSeekFill.style.width = "0%";
+      if (dnTimeText) dnTimeText.textContent = "00:00 / VIVO";
+      if (tvFloatPickerBar) tvFloatPickerBar.classList.remove("open");
+      const playerBoxEl = document.getElementById("playerBox");
+      if (playerBoxEl) playerBoxEl.classList.remove("tv-full");
+      document.body.classList.remove("is-landscape");
+    }
+
     function reproducirStream(canal) {
       if (!canal || !canal.url) return;
       canalActualObj = canal;
@@ -1206,17 +1219,7 @@
     }
 
     function volverYDetenerInicio() {
-      detenerReproductor();
-      canalActualObj = null;
-      document.getElementById("tvTituloCanal").textContent = "DNPlus TV";
-      if (dnSeekFill) dnSeekFill.style.width = "0%";
-      if (dnTimeText) dnTimeText.textContent = "00:00 / VIVO";
-      tvFloatPickerBar.classList.remove("open");
-      document.getElementById("tvOverlay").classList.remove("hidden-auto");
-      document.getElementById("playerBox").classList.remove("tv-full");
-      document.body.classList.remove("is-landscape");
-      if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
-      else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+      detenerAlCambiarAPeliculas();
       renderizarCanales();
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
@@ -1381,6 +1384,57 @@
     };
 
     document.getElementById("buscarInput").oninput = renderizarCanales;
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) {
+        detenerAlCambiarAPeliculas();
+      }
+    });
+
+    window.addEventListener("hashchange", () => {
+      if (/pelicul/i.test(location.hash)) {
+        detenerAlCambiarAPeliculas();
+      }
+    });
+
+    window.addEventListener("popstate", () => {
+      if (/pelicul/i.test(location.href + location.hash)) {
+        detenerAlCambiarAPeliculas();
+      }
+    });
+
+    document.addEventListener("click", (ev) => {
+      const trigger = ev.target.closest("a, button, [role='tab'], [data-seccion], [data-tab]");
+      if (!trigger) return;
+      const texto = (trigger.textContent || "").toLowerCase();
+      const href = (trigger.getAttribute("href") || "").toLowerCase();
+      const dataVal = ((trigger.dataset.seccion || "") + " " + (trigger.dataset.tab || "") + " " + (trigger.dataset.val || "")).toLowerCase();
+      if (
+        texto.includes("película") ||
+        texto.includes("pelicula") ||
+        texto.includes("películas") ||
+        href.includes("pelicul") ||
+        dataVal.includes("pelicul")
+      ) {
+        detenerAlCambiarAPeliculas();
+      }
+    }, true);
+
+    const observadorPantalla = new MutationObserver(() => {
+      const secPeliculas = document.querySelector("#seccionPeliculas, [data-view='peliculas'], .vista-peliculas");
+      if (!secPeliculas) return;
+      const visible = secPeliculas.offsetParent !== null && getComputedStyle(secPeliculas).display !== "none";
+      if (visible) {
+        detenerAlCambiarAPeliculas();
+      }
+    });
+
+    observadorPantalla.observe(document.body, {
+      attributes: true,
+      childList: true,
+      subtree: true,
+      attributeFilter: ["style", "class", "hidden"]
+    });
 
     window.addEventListener("storage", (ev) => {
       if (!ev.newValue) return;
