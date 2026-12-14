@@ -969,25 +969,7 @@
     const RECIBIDOS_VIEWER_KEY = "dnplus_filme_recibidos_v1";
     const ENVIO_BRIDGE_KEY = "dnplus_filme_envio_bridge_v1";
 
-    /* =========================================================================
-       ZONA DE CARGA EDITABLE:
-       Agregá o editá acá tus temporadas y episodios (.m3u8 o .mp4).
-       Ejemplo:
-       {
-         tipo: "temporada",
-         titulo: "Selena",
-         cat: "series",
-         saga: "Selena",
-         temporada: 1,
-         descripcion: "Descripción editable de la temporada.",
-         img: "https://i.imgur.com/XR4Qq5x.jpeg",
-         episodios: [
-           { episodio: 1, titulo: "S01 E01", url: "https://.../ep1.m3u8", temporada: 1, img: "https://i.imgur.com/XR4Qq5x.jpeg" }
-         ]
-       }
-       ========================================================================= */
     const CARGA_MANUAL_TEMPORADAS = [];
-
     const CODIGOS_A_M3U8 = {};
 
     const filmeChannel = (typeof BroadcastChannel !== "undefined")
@@ -1021,8 +1003,8 @@
         ? item.episodios
             .map((ep, idx) => ({
               ...ep,
-              episodio: ep.episodio || idx + 1,
-              titulo: ep.titulo || `Episodio ${ep.episodio || idx + 1}`,
+              episodio: Number(ep.episodio) || idx + 1,
+              titulo: ep.titulo || `Episodio ${Number(ep.episodio) || idx + 1}`,
               temporada: Number(ep.temporada) || Number(item.temporada) || 1,
               img: normalizarImagen(ep.img || item.img),
               url: resolveMediaUrl(ep.url)
@@ -1038,7 +1020,7 @@
       const catLimpia = String(item.cat || "").trim().toLowerCase();
       return {
         ...item,
-        cat: catLimpia || "temporadas",
+        cat: catLimpia || "general",
         temporada: Number(item.temporada) || 1,
         img: normalizarImagen(item.img),
         url: videoPrincipal,
@@ -1059,11 +1041,23 @@
       const valido = sanitizarItemConVideo(item);
       if (!valido) return;
       const actual = leerRecibidosGuardados();
-      const filtrados = actual.filter((x) => x && x.titulo !== valido.titulo);
-      filtrados.unshift(valido);
+      const previo = actual.find((x) => x && x.titulo === valido.titulo && Number(x.temporada) === Number(valido.temporada));
+      const episodiosCombinados = valido.episodios.length
+        ? valido.episodios
+        : (previo && Array.isArray(previo.episodios) ? previo.episodios : []);
+
+      const itemFinal = {
+        ...previo,
+        ...valido,
+        episodios: episodiosCombinados
+      };
+
+      const filtrados = actual.filter((x) => !(x && x.titulo === itemFinal.titulo && Number(x.temporada) === Number(itemFinal.temporada)));
+      filtrados.unshift(itemFinal);
       try {
         localStorage.setItem(RECIBIDOS_VIEWER_KEY, JSON.stringify(filtrados));
       } catch (e) {}
+      return itemFinal;
     }
 
     function obtenerCatalogoConVideo() {
@@ -1326,9 +1320,9 @@
       document.getElementById("bloqueReproductor").classList.add("visible");
 
       document.getElementById("tituloReproPeli").textContent = titulo || "Reproduciendo";
-      document.getElementById("estadoReproPeli").textContent = (cat || "TEMPORADA").toUpperCase();
+      document.getElementById("estadoReproPeli").textContent = (cat || "SERÍES").toUpperCase();
       document.getElementById("descTituloPeli").textContent = titulo || "Reproduciendo";
-      document.getElementById("descCatPeli").textContent = cat || "temporada";
+      document.getElementById("descCatPeli").textContent = cat || "seríes";
       document.getElementById("descTextoPeli").textContent = descripcion || "";
 
       syncPlayIcons();
@@ -1408,7 +1402,7 @@
       }
 
       cajaEp.classList.add("visible");
-      document.getElementById("tituloEpisodios").textContent = `${item.titulo} · Temporada ${temporadaSeleccionada}`;
+      document.getElementById("tituloEpisodios").textContent = `${item.titulo} · Temporada ${temporadaSeleccionada} (${epsMostrar.length} ep.)`;
       grillaEpisodiosEl.innerHTML = "";
 
       epsMostrar.forEach((ep, i) => {
@@ -1576,7 +1570,7 @@
 
       cont.innerHTML = "";
       if (!filtradas.length) {
-        cont.innerHTML = `<div class="empty-state">Cargá una temporada o título en CARGA_MANUAL_TEMPORADAS para empezar.</div>`;
+        cont.innerHTML = `<div class="empty-state">Cargá una temporada o título desde el panel o CARGA_MANUAL_TEMPORADAS.</div>`;
         return;
       }
 
@@ -1615,13 +1609,12 @@
     function procesarMensajeEnviado(data) {
       if (!data) return;
       const item = data.item || (data.type === "DNPLUS_FILME_ENVIAR" ? data.item : null);
-      const valido = sanitizarItemConVideo(item);
-      if (!valido) return;
+      const guardado = guardarRecibido(item);
+      if (!guardado) return;
 
-      guardarRecibido(valido);
-      if (valido.cat) catActual = valido.cat;
+      if (guardado.cat) catActual = guardado.cat;
       refrescarTodoConVideo();
-      entrarEnItem(valido, false);
+      entrarEnItem(guardado, false);
     }
 
     function leerParametrosUrlIniciales() {
@@ -1630,20 +1623,34 @@
       const titulo = params.get("titulo");
       if (!peli && !titulo) return;
 
-      const itemUrl = sanitizarItemConVideo({
-        tipo: Number(params.get("temp")) > 1 ? "temporada" : "pelicula",
+      let episodiosUrl = [];
+      const epsRaw = params.get("eps");
+      if (epsRaw) {
+        try {
+          const parsed = JSON.parse(decodeURIComponent(epsRaw));
+          if (Array.isArray(parsed)) episodiosUrl = parsed;
+        } catch (e) {
+          try {
+            const parsedDirect = JSON.parse(epsRaw);
+            if (Array.isArray(parsedDirect)) episodiosUrl = parsedDirect;
+          } catch (e2) {}
+        }
+      }
+
+      const itemUrl = guardarRecibido({
+        tipo: episodiosUrl.length > 1 || Number(params.get("temp")) > 1 ? "temporada" : "pelicula",
         titulo: titulo || "Título recibido",
-        cat: params.get("cat") || "temporadas",
+        cat: params.get("cat") || "general",
         temporada: Number(params.get("temp")) || 1,
         group: params.get("group") || "",
         saga: params.get("group") || "",
         img: params.get("img") || "",
         descripcion: params.get("desc") || "",
-        url: peli || ""
+        url: peli || "",
+        episodios: episodiosUrl
       });
 
       if (itemUrl) {
-        guardarRecibido(itemUrl);
         catActual = itemUrl.cat;
         refrescarTodoConVideo();
         entrarEnItem(itemUrl, false);
