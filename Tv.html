@@ -6,15 +6,19 @@
   <title>DNPlus TV</title>
   <style>
     :root {
-      --bg: #070b14;
+      --bg: #000000;
       --surface: #0e1526;
       --surface-2: #16223b;
       --border: rgba(148, 163, 184, 0.16);
       --text: #ffffff;
       --muted: #94a3b8;
       --pink: #f472b6;
+      --lilac-pink: #e879f9;
       --blue: #2563eb;
       --cyan: #38bdf8;
+      --loader-color: #2dd4bf;
+      --loader-ring: rgba(45, 212, 191, 0.22);
+      --line-dim: rgba(255, 255, 255, 0.34);
     }
     * { box-sizing: border-box; }
     html, body {
@@ -43,10 +47,11 @@
       position: relative;
       width: 100%;
       aspect-ratio: 16 / 9;
-      max-height: 31vh;
+      max-height: 34vh;
       background: #000000;
       overflow: hidden;
       user-select: none;
+      -webkit-tap-highlight-color: transparent;
     }
     .player-box.tv-full {
       position: fixed !important;
@@ -74,14 +79,18 @@
     }
     .embed-crop iframe {
       position: absolute;
-      top: -96px;
-      left: -16%;
-      width: 132%;
-      height: calc(100% + 192px);
+      inset: 0;
+      width: 100%;
+      height: 100%;
       border: 0;
       display: block;
       background: #000000;
       pointer-events: none;
+      transform-origin: center center;
+      transition: transform 0.15s ease;
+    }
+    .embed-crop.yt-mode iframe {
+      transform: scale(1.42);
     }
 
     .yt-shield {
@@ -112,80 +121,155 @@
       display: block;
     }
 
-    .dnplus-corner-badge {
+    /* LOADER VERDE CELESTE SOBRE FONDO NEGRO */
+    .dn-black-loader {
       position: absolute;
-      top: 8px;
-      right: 8px;
-      z-index: 16;
+      inset: 0;
+      z-index: 30;
+      background: #000000;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      transition: opacity 0.2s ease;
+    }
+    .dn-black-loader.hidden {
+      opacity: 0;
       pointer-events: none;
-      background: rgba(7, 11, 20, 0.72);
-      border: 1px solid rgba(56, 189, 248, 0.55);
-      color: #38bdf8;
-      font-size: 0.68rem;
-      font-weight: 800;
-      letter-spacing: 0.5px;
-      padding: 3px 7px;
-      border-radius: 6px;
-      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+    }
+    .dn-black-spinner {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      border: 3px solid var(--loader-ring);
+      border-top-color: var(--loader-color);
+      animation: dnSpin 0.8s linear infinite;
+    }
+    .dn-black-loader-msg {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      color: var(--loader-color);
+    }
+    @keyframes dnSpin {
+      to { transform: rotate(360deg); }
     }
 
-    .dn-progress-bar {
+    /* MARCA BIEN PEQUEÑITA Y SUAVE EN ROSADO/LILA */
+    .dnplus-tiny-tag {
+      position: absolute;
+      top: 10px;
+      left: 12px;
+      z-index: 16;
+      pointer-events: none;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.6px;
+      color: var(--lilac-pink);
+      opacity: 0.56;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+      transition: opacity 0.2s ease;
+    }
+    .player-box.hud-hidden .dnplus-tiny-tag {
+      opacity: 0;
+    }
+
+    /* MODELO DE REPRODUCTOR BLANCO ESTILO CAPTURA */
+    .dn-model-hud {
       position: absolute;
       left: 0;
       right: 0;
-      bottom: 14px;
+      bottom: 0;
       z-index: 15;
+      padding: 0 12px 6px;
+      background: linear-gradient(180deg, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0.82) 100%);
+      opacity: 1;
+      transition: opacity 0.2s ease;
+    }
+    .player-box.hud-hidden .dn-model-hud {
+      opacity: 0;
+      pointer-events: none;
+    }
+    .dn-seek-zone {
+      position: relative;
+      width: 100%;
+      height: 14px;
       display: flex;
       align-items: center;
-      gap: 8px;
-      padding: 4px 12px;
-      height: 34px;
-      background: transparent;
-      border-top: 0;
+      cursor: pointer;
+      touch-action: none;
+      margin-bottom: 4px;
     }
-    body.is-landscape .dn-progress-bar,
-    .player-box.tv-full .dn-progress-bar {
-      bottom: 22px;
+    .dn-seek-bg {
+      position: relative;
+      width: 100%;
+      height: 4px;
+      background: var(--line-dim);
+      border-radius: 2px;
+      overflow: hidden;
     }
-    .dn-blue-play-btn {
-      width: 26px;
-      height: 26px;
-      border-radius: 50%;
-      border: 1px solid rgba(125, 211, 252, 0.75);
-      background: linear-gradient(135deg, var(--blue), var(--cyan));
+    .dn-seek-active {
+      height: 100%;
+      width: 0%;
+      background: #ffffff;
+      border-radius: 2px;
+      transition: width 0.12s linear;
+    }
+    .dn-model-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .dn-model-left,
+    .dn-model-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .dn-model-btn {
+      background: none;
+      border: 0;
       color: #ffffff;
-      font-size: 0.74rem;
-      font-weight: 900;
+      padding: 2px 4px;
+      cursor: pointer;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      cursor: pointer;
-      flex: 0 0 auto;
-      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.75);
+      font-size: 14px;
+      font-weight: 700;
+      opacity: 0.96;
     }
-    .dn-seek-track {
+    .dn-model-btn:hover {
+      opacity: 1;
+    }
+    .dn-vol-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .dn-vol-track {
+      width: 58px;
+      height: 4px;
+      background: var(--line-dim);
+      border-radius: 2px;
       position: relative;
-      flex: 1;
-      height: 5px;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.28);
       cursor: pointer;
       overflow: hidden;
-      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.7);
     }
-    .dn-seek-fill {
+    .dn-vol-fill {
       height: 100%;
-      width: 0%;
-      background: linear-gradient(90deg, var(--blue), var(--cyan));
-      border-radius: 999px;
-      transition: width 0.12s linear;
+      width: 100%;
+      background: #ffffff;
+      border-radius: 2px;
     }
-    .dn-time-text {
-      font-size: 0.68rem;
-      font-weight: 800;
+    .dn-time-label {
+      font-size: 12px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
       color: #ffffff;
       white-space: nowrap;
-      flex: 0 0 auto;
       text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95);
     }
 
@@ -207,8 +291,8 @@
     .tv-top {
       position: absolute;
       top: 10px;
-      left: 12px;
-      right: 98px;
+      left: 78px;
+      right: 12px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -226,7 +310,7 @@
       border: 1px solid rgba(255, 255, 255, 0.22);
       border-radius: 999px;
       color: #ffffff;
-      font-size: 1.1rem;
+      font-size: 1.05rem;
       line-height: 1;
       cursor: pointer;
       padding: 5px 9px;
@@ -237,7 +321,7 @@
       border: 1px solid rgba(125, 211, 252, 0.7);
       border-radius: 999px;
       color: #ffffff;
-      font-size: 0.76rem;
+      font-size: 0.74rem;
       font-weight: 800;
       line-height: 1;
       cursor: pointer;
@@ -245,9 +329,9 @@
       flex: 0 0 auto;
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.55);
     }
-    .tv-title-now {
-      font-size: 0.96rem;
-      font-weight: 800;
+    .tv-custom-label {
+      font-size: 0.84rem;
+      font-weight: 700;
       color: #ffffff;
       text-shadow: 0 1px 4px rgba(0,0,0,0.95);
       white-space: nowrap;
@@ -265,7 +349,7 @@
       border: 1px solid rgba(255, 255, 255, 0.22);
       border-radius: 999px;
       color: #ffffff;
-      font-size: 0.95rem;
+      font-size: 0.92rem;
       cursor: pointer;
       padding: 5px 8px;
     }
@@ -568,18 +652,44 @@
   <div class="app">
     <div class="top-fixed">
       <div class="player-box" id="playerBox">
-        <span class="dnplus-corner-badge">DNPlus TV</span>
+        <span class="dnplus-tiny-tag">DNPlus TV</span>
+
+        <div class="dn-black-loader" id="dnLoader">
+          <div class="dn-black-spinner"></div>
+          <div class="dn-black-loader-msg" id="dnLoaderMsg">Cargando...</div>
+        </div>
+
         <div class="embed-crop" id="embedCrop">
           <iframe id="iframeEl" class="embed-frame" allowfullscreen allow="autoplay; fullscreen; encrypted-media; picture-in-picture"></iframe>
         </div>
         <div class="yt-shield" id="ytShield"></div>
         <video id="videoEl" playsinline webkit-playsinline autoplay></video>
-        <div class="dn-progress-bar" id="dnProgressBar">
-          <button type="button" class="dn-blue-play-btn" id="dnBluePlayBtn" title="Play / Pausa">❚❚</button>
-          <div class="dn-seek-track" id="dnSeekTrack">
-            <div class="dn-seek-fill" id="dnSeekFill"></div>
+
+        <div class="dn-model-hud" id="dnModelHud">
+          <div class="dn-seek-zone" id="dnSeekZone">
+            <div class="dn-seek-bg">
+              <div class="dn-seek-active" id="dnSeekActive"></div>
+            </div>
           </div>
-          <span class="dn-time-text" id="dnTimeText">00:00 / VIVO</span>
+
+          <div class="dn-model-row">
+            <div class="dn-model-left">
+              <button type="button" class="dn-model-btn" id="dnBtnPlay" title="Play / Pausa">❚❚</button>
+              <button type="button" class="dn-model-btn" id="dnBtnForward" title="Adelantar 10s">⏭</button>
+
+              <div class="dn-vol-wrap">
+                <button type="button" class="dn-model-btn" id="dnBtnMute" title="Silenciar / Activar">🔊</button>
+                <div class="dn-vol-track" id="dnVolTrack">
+                  <div class="dn-vol-fill" id="dnVolFill"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="dn-model-right">
+              <span class="dn-time-label" id="dnTimeLabel">00:00 / 00:00</span>
+              <button type="button" class="dn-model-btn" id="dnBtnFs" title="Pantalla completa">⛶</button>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -588,7 +698,7 @@
           <div class="tv-top-left">
             <button type="button" class="tv-back-btn" id="tvBtnVolver" title="Volver y detener">‹</button>
             <button type="button" class="tv-float-cat-btn" id="tvBtnCategoria">☰ Canales</button>
-            <span class="tv-title-now" id="tvTituloCanal">DNPlus TV</span>
+            <span class="tv-custom-label" id="tvEtiquetaPropia"></span>
           </div>
           <div class="tv-top-right">
             <button type="button" class="tv-icon-btn" id="tvBtnCompartir" title="Compartir">⇪</button>
@@ -712,29 +822,71 @@
     let mpegtsInst = null;
     let modoReproActual = "native";
     let estaReproduciendo = false;
+    let ytSilenciado = false;
+    let seekingBarra = false;
     let tiempoSimuladoSeg = 0;
     let timerProgresoSim = null;
+    let timerLoaderFallback = null;
 
+    const playerBoxEl = document.getElementById("playerBox");
     const videoElement = document.getElementById("videoEl");
     const iframeElement = document.getElementById("iframeEl");
     const embedCropElement = document.getElementById("embedCrop");
     const ytShieldElement = document.getElementById("ytShield");
-    const dnBluePlayBtn = document.getElementById("dnBluePlayBtn");
-    const dnSeekTrack = document.getElementById("dnSeekTrack");
-    const dnSeekFill = document.getElementById("dnSeekFill");
-    const dnTimeText = document.getElementById("dnTimeText");
+    const dnLoaderEl = document.getElementById("dnLoader");
+    const dnLoaderMsgEl = document.getElementById("dnLoaderMsg");
+    const dnEtiquetaPropiaEl = document.getElementById("tvEtiquetaPropia");
+    const dnBtnPlay = document.getElementById("dnBtnPlay");
+    const dnBtnForward = document.getElementById("dnBtnForward");
+    const dnBtnMute = document.getElementById("dnBtnMute");
+    const dnBtnFs = document.getElementById("dnBtnFs");
+    const dnSeekZone = document.getElementById("dnSeekZone");
+    const dnSeekActive = document.getElementById("dnSeekActive");
+    const dnVolTrack = document.getElementById("dnVolTrack");
+    const dnVolFill = document.getElementById("dnVolFill");
+    const dnTimeLabel = document.getElementById("dnTimeLabel");
     const tvFloatPickerBar = document.getElementById("tvFloatPickerBar");
 
-    function formatearTiempo(seg) {
-      const s = Math.max(0, Math.floor(Number(seg) || 0));
-      const m = Math.floor(s / 60);
-      const r = s % 60;
-      return `${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
+    function establecerLoader(visible, mensaje = "Cargando...") {
+      if (timerLoaderFallback) {
+        clearTimeout(timerLoaderFallback);
+        timerLoaderFallback = null;
+      }
+      if (!dnLoaderEl) return;
+      if (dnLoaderMsgEl) dnLoaderMsgEl.textContent = mensaje;
+      dnLoaderEl.classList.toggle("hidden", !visible);
     }
 
-    function actualizarBotonAzulPlay() {
-      if (!dnBluePlayBtn) return;
-      dnBluePlayBtn.textContent = estaReproduciendo ? "❚❚" : "▶";
+    function setEtiquetaPropia(texto) {
+      if (!dnEtiquetaPropiaEl) return;
+      dnEtiquetaPropiaEl.textContent = String(texto || "").trim();
+    }
+
+    function alternarHudReproductor() {
+      if (!playerBoxEl) return;
+      playerBoxEl.classList.toggle("hud-hidden");
+    }
+
+    function mostrarHudReproductor() {
+      if (!playerBoxEl) return;
+      playerBoxEl.classList.remove("hud-hidden");
+    }
+
+    function formatearTiempo(seg) {
+      if (!Number.isFinite(seg) || seg < 0) return "00:00";
+      const t = Math.floor(seg);
+      const h = Math.floor(t / 3600);
+      const m = Math.floor((t % 3600) / 60);
+      const s = t % 60;
+      if (h > 0) {
+        return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+      }
+      return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+    }
+
+    function actualizarIconoPlay() {
+      if (!dnBtnPlay) return;
+      dnBtnPlay.textContent = estaReproduciendo ? "❚❚" : "▶";
     }
 
     function detenerSimulacionProgreso() {
@@ -749,49 +901,50 @@
       timerProgresoSim = setInterval(() => {
         if (!estaReproduciendo) return;
         tiempoSimuladoSeg += 1;
-        if (dnTimeText) dnTimeText.textContent = `${formatearTiempo(tiempoSimuladoSeg)} / VIVO`;
-        if (dnSeekFill) {
+        if (dnTimeLabel) dnTimeLabel.textContent = `${formatearTiempo(tiempoSimuladoSeg)} / VIVO`;
+        if (dnSeekActive) {
           const pct = ((tiempoSimuladoSeg % 120) / 120) * 100;
-          dnSeekFill.style.width = `${pct}%`;
+          dnSeekActive.style.width = `${pct}%`;
         }
       }, 1000);
     }
 
-    function actualizarBarraProgresoNativa() {
+    function actualizarProgresoModelo() {
       if (!videoElement) return;
+      if (modoReproActual === "embed") {
+        if (dnTimeLabel) dnTimeLabel.textContent = `${formatearTiempo(tiempoSimuladoSeg)} / VIVO`;
+        return;
+      }
       const cur = Number(videoElement.currentTime) || 0;
       const dur = Number(videoElement.duration);
       if (Number.isFinite(dur) && dur > 0) {
         const pct = Math.min(100, Math.max(0, (cur / dur) * 100));
-        if (dnSeekFill) dnSeekFill.style.width = `${pct}%`;
-        if (dnTimeText) dnTimeText.textContent = `${formatearTiempo(cur)} / ${formatearTiempo(dur)}`;
+        if (dnSeekActive) dnSeekActive.style.width = `${pct}%`;
+        if (dnTimeLabel) dnTimeLabel.textContent = `${formatearTiempo(cur)} / ${formatearTiempo(dur)}`;
       } else {
-        if (dnSeekFill) dnSeekFill.style.width = cur > 0 ? "100%" : "0%";
-        if (dnTimeText) dnTimeText.textContent = `${formatearTiempo(cur)} / VIVO`;
+        if (dnSeekActive) dnSeekActive.style.width = cur > 0 ? "100%" : "0%";
+        if (dnTimeLabel) dnTimeLabel.textContent = `${formatearTiempo(cur)} / 00:00`;
       }
     }
 
-    function enviarComandoYouTube(func) {
+    function enviarComandoYouTube(func, args = []) {
       if (!iframeElement || !iframeElement.contentWindow) return;
       try {
         iframeElement.contentWindow.postMessage(
-          JSON.stringify({ event: "command", func, args: [] }),
+          JSON.stringify({ event: "command", func, args }),
           "*"
         );
       } catch (e) {}
     }
 
-    function alternarPlayPausaUnificado() {
+    function alternarPlayPausaModelo() {
       if (!canalActualObj || !canalActualObj.url) return;
       estaReproduciendo = !estaReproduciendo;
-      actualizarBotonAzulPlay();
+      actualizarIconoPlay();
 
       if (modoReproActual === "native") {
-        if (estaReproduciendo) {
-          videoElement.play().catch(() => {});
-        } else {
-          videoElement.pause();
-        }
+        if (estaReproduciendo) videoElement.play().catch(() => {});
+        else videoElement.pause();
         return;
       }
 
@@ -829,8 +982,9 @@
 
     function normalizarItem(c) {
       const rawLogo = String(c.img || c.logo || c.poster || "").trim();
+      const nombrePropio = String(c.programa || c.title || c.titulo || "").trim();
       return {
-        title: String(c.title || c.titulo || "Canal 5"),
+        title: nombrePropio,
         url: String(c.url || c.video || "").trim(),
         img: rawLogo,
         category: c.category || c.cat || "tv",
@@ -862,7 +1016,7 @@
       if (Array.isArray(obj.channels)) return obj.channels;
       if (obj.payload && Array.isArray(obj.payload.peliculas)) {
         return obj.payload.peliculas.map(p => ({
-          title: p.titulo || p.title || "Canal",
+          title: p.programa || p.titulo || p.title || "",
           url: p.video || p.url || "",
           img: p.img || p.logo || p.poster || "",
           category: p.cat || p.category || "tv",
@@ -880,7 +1034,7 @@
       }
       if (obj.payload && (obj.payload.video || obj.payload.url)) {
         return normalizarItem({
-          title: obj.payload.titulo || obj.payload.title || "Canal 5",
+          title: obj.payload.programa || obj.payload.titulo || obj.payload.title || "",
           url: obj.payload.video || obj.payload.url,
           img: obj.payload.img || obj.payload.logo || obj.payload.poster || "",
           category: obj.payload.cat || obj.payload.category || "tv",
@@ -1027,7 +1181,7 @@
     function detenerReproductor() {
       detenerSimulacionProgreso();
       estaReproduciendo = false;
-      actualizarBotonAzulPlay();
+      actualizarIconoPlay();
       if (hlsInst) {
         try { hlsInst.destroy(); } catch (e) {}
         hlsInst = null;
@@ -1049,46 +1203,57 @@
       iframeElement.src = "about:blank";
       iframeElement.src = "";
       embedCropElement.classList.remove("active");
+      embedCropElement.classList.remove("yt-mode");
       if (ytShieldElement) ytShieldElement.classList.remove("active");
     }
 
     function detenerAlCambiarAPeliculas() {
       detenerReproductor();
+      establecerLoader(true, "Listo");
+      setEtiquetaPropia("");
       canalActualObj = null;
-      const tituloEl = document.getElementById("tvTituloCanal");
-      if (tituloEl) tituloEl.textContent = "DNPlus TV";
-      if (dnSeekFill) dnSeekFill.style.width = "0%";
-      if (dnTimeText) dnTimeText.textContent = "00:00 / VIVO";
+      if (dnSeekActive) dnSeekActive.style.width = "0%";
+      if (dnTimeLabel) dnTimeLabel.textContent = "00:00 / 00:00";
       if (tvFloatPickerBar) tvFloatPickerBar.classList.remove("open");
-      const playerBoxEl = document.getElementById("playerBox");
-      if (playerBoxEl) playerBoxEl.classList.remove("tv-full");
+      if (playerBoxEl) {
+        playerBoxEl.classList.remove("tv-full");
+        playerBoxEl.classList.remove("hud-hidden");
+      }
       document.body.classList.remove("is-landscape");
     }
 
     function reproducirStream(canal) {
       if (!canal || !canal.url) return;
       canalActualObj = canal;
-      document.getElementById("tvTituloCanal").textContent = canal.title || "DNPlus TV";
+      setEtiquetaPropia(canal.title || "");
       sincronizarCorazonTv();
 
       detenerReproductor();
+      mostrarHudReproductor();
+      establecerLoader(true, "Cargando...");
       tiempoSimuladoSeg = 0;
       estaReproduciendo = true;
-      actualizarBotonAzulPlay();
-      if (dnSeekFill) dnSeekFill.style.width = "0%";
-      if (dnTimeText) dnTimeText.textContent = "00:00 / VIVO";
+      ytSilenciado = false;
+      if (dnBtnMute) dnBtnMute.textContent = "🔊";
+      if (dnVolFill) dnVolFill.style.width = `${Math.round((videoElement.volume || 1) * 100)}%`;
+      actualizarIconoPlay();
+      if (dnSeekActive) dnSeekActive.style.width = "0%";
+      if (dnTimeLabel) dnTimeLabel.textContent = "00:00 / 00:00";
 
       const urlReal = String(canal.url).trim();
       const tipo = detectarTipoEntrada(canal.format || "auto", urlReal);
       const codigo = limpiarCodigo(tipo, urlReal);
 
       if (!codigo) {
+        establecerLoader(false);
         return;
       }
 
       if (tipo === "m3u8" || tipo === "ts" || tipo === "mp4" || tipo === "numerico") {
         modoReproActual = "native";
         videoElement.classList.add("active");
+        timerLoaderFallback = setTimeout(() => establecerLoader(false), 1400);
+
         if (tipo === "ts" && typeof mpegts !== "undefined" && mpegts.getFeatureList().mseLivePlayback) {
           mpegtsInst = mpegts.createPlayer({
             type: "mpegts",
@@ -1097,24 +1262,30 @@
           });
           mpegtsInst.attachMediaElement(videoElement);
           mpegtsInst.load();
-          videoElement.play().catch(() => {});
+          videoElement.play().then(() => setTimeout(() => establecerLoader(false), 900)).catch(() => {});
         } else if ((tipo === "m3u8" || tipo === "numerico") && typeof Hls !== "undefined" && Hls.isSupported()) {
           hlsInst = new Hls({ enableWorker: true, lowLatencyMode: true });
           hlsInst.loadSource(codigo);
           hlsInst.attachMedia(videoElement);
           hlsInst.on(Hls.Events.MANIFEST_PARSED, () => {
-            videoElement.play().catch(() => {});
+            videoElement.play().then(() => setTimeout(() => establecerLoader(false), 900)).catch(() => setTimeout(() => establecerLoader(false), 900));
+          });
+          hlsInst.on(Hls.Events.ERROR, (_e, data) => {
+            if (data.fatal) establecerLoader(true, "Reintentando...");
           });
         } else {
           videoElement.src = codigo;
           videoElement.load();
-          videoElement.play().catch(() => {});
+          videoElement.play().then(() => setTimeout(() => establecerLoader(false), 900)).catch(() => {});
         }
       } else {
         modoReproActual = "embed";
         embedCropElement.classList.add("active");
+        embedCropElement.classList.toggle("yt-mode", tipo === "youtube");
         if (ytShieldElement) ytShieldElement.classList.add("active");
         iniciarSimulacionProgreso();
+        iframeElement.onload = () => setTimeout(() => establecerLoader(false), 900);
+        timerLoaderFallback = setTimeout(() => establecerLoader(false), 1500);
         iframeElement.src = construirUrlEmbed(tipo, codigo);
       }
     }
@@ -1183,7 +1354,7 @@
             ${crearIconoCanal(canal)}
             <span class="ch-num">${num}</span>
             <div style="min-width:0;">
-              <div class="ch-name">${canal.title}</div>
+              <div class="ch-name">${canal.title || "Canal"}</div>
               <div class="ch-sub">${canal.paisNombre || "Otro"} • ${canal.category}</div>
             </div>
           </div>
@@ -1242,7 +1413,7 @@
         const chip = document.createElement("button");
         chip.type = "button";
         chip.className = `tv-float-ch-chip ${esAct ? "active" : ""}`;
-        chip.textContent = `${String(idx + 1).padStart(2, "0")} • ${ch.title}`;
+        chip.textContent = `${String(idx + 1).padStart(2, "0")} • ${ch.title || "Canal"}`;
         chip.onclick = (ev) => {
           ev.stopPropagation();
           listaActivaRepro = lista;
@@ -1267,45 +1438,134 @@
       }
     }
 
-    videoElement.addEventListener("timeupdate", actualizarBarraProgresoNativa);
+    function seekDesdeX(clientX) {
+      if (modoReproActual !== "native") return;
+      const rect = dnSeekZone.getBoundingClientRect();
+      if (!rect.width || !Number.isFinite(videoElement.duration) || videoElement.duration <= 0) return;
+      const ratio = Math.min(1, Math.max(0, (clientX - rect.left) / rect.width));
+      videoElement.currentTime = ratio * videoElement.duration;
+      actualizarProgresoModelo();
+    }
+
+    videoElement.addEventListener("playing", () => {
+      setTimeout(() => establecerLoader(false), 600);
+      estaReproduciendo = true;
+      actualizarIconoPlay();
+    });
+    videoElement.addEventListener("waiting", () => {
+      establecerLoader(true, "Cargando...");
+    });
+    videoElement.addEventListener("timeupdate", () => {
+      if (!seekingBarra) actualizarProgresoModelo();
+    });
+    videoElement.addEventListener("loadedmetadata", actualizarProgresoModelo);
     videoElement.addEventListener("play", () => {
       estaReproduciendo = true;
-      actualizarBotonAzulPlay();
+      actualizarIconoPlay();
     });
     videoElement.addEventListener("pause", () => {
       estaReproduciendo = false;
-      actualizarBotonAzulPlay();
+      actualizarIconoPlay();
     });
 
     if (ytShieldElement) {
-      ytShieldElement.onclick = () => {
+      ytShieldElement.onclick = (ev) => {
+        ev.stopPropagation();
+        alternarHudReproductor();
         document.getElementById("tvOverlay").classList.remove("hidden-auto");
         programarAutoOcultarTv();
       };
     }
 
-    if (dnBluePlayBtn) {
-      dnBluePlayBtn.onclick = (ev) => {
+    if (dnBtnPlay) {
+      dnBtnPlay.onclick = (ev) => {
         ev.stopPropagation();
-        alternarPlayPausaUnificado();
+        alternarPlayPausaModelo();
       };
     }
 
-    if (dnSeekTrack) {
-      dnSeekTrack.onclick = (ev) => {
+    if (dnBtnForward) {
+      dnBtnForward.onclick = (ev) => {
         ev.stopPropagation();
-        const rect = dnSeekTrack.getBoundingClientRect();
+        if (modoReproActual !== "native") return;
+        if (Number.isFinite(videoElement.duration) && videoElement.duration > 0) {
+          videoElement.currentTime = Math.min(videoElement.duration, (videoElement.currentTime || 0) + 10);
+        } else {
+          videoElement.currentTime = (videoElement.currentTime || 0) + 10;
+        }
+        actualizarProgresoModelo();
+      };
+    }
+
+    if (dnBtnMute) {
+      dnBtnMute.onclick = (ev) => {
+        ev.stopPropagation();
+        if (modoReproActual === "embed") {
+          ytSilenciado = !ytSilenciado;
+          enviarComandoYouTube(ytSilenciado ? "mute" : "unMute");
+          if (dnBtnMute) dnBtnMute.textContent = ytSilenciado ? "🔇" : "🔊";
+          if (dnVolFill) dnVolFill.style.width = ytSilenciado ? "0%" : "100%";
+          return;
+        }
+        videoElement.muted = !videoElement.muted;
+        if (dnBtnMute) dnBtnMute.textContent = videoElement.muted ? "🔇" : "🔊";
+        if (dnVolFill) dnVolFill.style.width = videoElement.muted ? "0%" : `${Math.round((videoElement.volume || 1) * 100)}%`;
+      };
+    }
+
+    if (dnVolTrack) {
+      dnVolTrack.onclick = (ev) => {
+        ev.stopPropagation();
+        const rect = dnVolTrack.getBoundingClientRect();
         if (!rect.width) return;
         const ratio = Math.min(1, Math.max(0, (ev.clientX - rect.left) / rect.width));
-        if (modoReproActual === "native" && Number.isFinite(videoElement.duration) && videoElement.duration > 0) {
-          videoElement.currentTime = ratio * videoElement.duration;
-          actualizarBarraProgresoNativa();
+        if (modoReproActual === "embed") {
+          const vol = Math.round(ratio * 100);
+          ytSilenciado = vol === 0;
+          enviarComandoYouTube(ytSilenciado ? "mute" : "unMute");
+          enviarComandoYouTube("setVolume", [vol]);
+          if (dnVolFill) dnVolFill.style.width = `${vol}%`;
+          if (dnBtnMute) dnBtnMute.textContent = ytSilenciado ? "🔇" : "🔊";
+          return;
+        }
+        videoElement.volume = ratio;
+        videoElement.muted = ratio === 0;
+        if (dnVolFill) dnVolFill.style.width = `${ratio * 100}%`;
+        if (dnBtnMute) dnBtnMute.textContent = videoElement.muted ? "🔇" : "🔊";
+      };
+    }
+
+    if (dnBtnFs) {
+      dnBtnFs.onclick = (ev) => {
+        ev.stopPropagation();
+        if (document.fullscreenElement) {
+          document.exitFullscreen().catch(() => {});
+        } else if (playerBoxEl && playerBoxEl.requestFullscreen) {
+          playerBoxEl.requestFullscreen().catch(() => {});
+        } else if (videoElement && videoElement.webkitEnterFullscreen) {
+          videoElement.webkitEnterFullscreen();
         } else {
-          tiempoSimuladoSeg = Math.floor(ratio * 120);
-          if (dnSeekFill) dnSeekFill.style.width = `${ratio * 100}%`;
-          if (dnTimeText) dnTimeText.textContent = `${formatearTiempo(tiempoSimuladoSeg)} / VIVO`;
+          playerBoxEl.classList.toggle("tv-full");
         }
       };
+    }
+
+    if (dnSeekZone) {
+      dnSeekZone.addEventListener("pointerdown", (ev) => {
+        if (modoReproActual !== "native") return;
+        ev.stopPropagation();
+        seekingBarra = true;
+        dnSeekZone.setPointerCapture(ev.pointerId);
+        seekDesdeX(ev.clientX);
+      });
+      dnSeekZone.addEventListener("pointermove", (ev) => {
+        if (seekingBarra) seekDesdeX(ev.clientX);
+      });
+      dnSeekZone.addEventListener("pointerup", (ev) => {
+        if (!seekingBarra) return;
+        seekingBarra = false;
+        seekDesdeX(ev.clientX);
+      });
     }
 
     document.querySelectorAll(".mix-item").forEach(btn => {
@@ -1344,10 +1604,12 @@
       };
     });
 
-    document.getElementById("playerBox").onclick = () => {
+    playerBoxEl.onclick = (ev) => {
+      if (ev.target.closest("button, .dn-seek-zone, .dn-vol-track, .tv-overlay, .tv-float-picker-bar")) return;
       if (tvFloatPickerBar.classList.contains("open")) {
         tvFloatPickerBar.classList.remove("open");
       }
+      alternarHudReproductor();
       document.getElementById("tvOverlay").classList.remove("hidden-auto");
       programarAutoOcultarTv();
     };
@@ -1361,12 +1623,12 @@
     };
     document.getElementById("tvBtnCompartir").onclick = (ev) => {
       ev.stopPropagation();
-      const txt = canalActualObj ? `${canalActualObj.title} - DNPlus TV` : "DNPlus TV";
+      const txt = canalActualObj?.title ? `${canalActualObj.title} - DNPlus TV` : "DNPlus TV";
       if (navigator.share) navigator.share({ title: "DNPlus TV", text: txt, url: canalActualObj?.url || location.href }).catch(() => {});
     };
     document.getElementById("tvBtnAyuda").onclick = (ev) => {
       ev.stopPropagation();
-      alert(canalActualObj ? `Canal: ${canalActualObj.title}` : "DNPlus TV");
+      alert(canalActualObj?.title || "DNPlus TV");
     };
 
     document.getElementById("tabCategoria").onclick = () => {
@@ -1385,61 +1647,36 @@
 
     document.getElementById("buscarInput").oninput = renderizarCanales;
 
-    document.addEventListener("visibilitychange", () => {
-      if (document.hidden) {
+    window.addEventListener("resize", detectarOrientacion);
+    window.addEventListener("orientationchange", () => setTimeout(detectarOrientacion, 120));
+    window.addEventListener("message", (event) => {
+      if (!event.data) return;
+      if (typeof event.data === "string" && event.data.trim() === "DNPLUS_STOP_ALL") {
         detenerAlCambiarAPeliculas();
+        return;
       }
-    });
-
-    window.addEventListener("hashchange", () => {
-      if (/pelicul/i.test(location.hash)) {
+      let data = event.data;
+      if (typeof data === "string") {
+        try { data = JSON.parse(data); } catch (e) { return; }
+      }
+      if (data && data.action === "stop_tv") {
         detenerAlCambiarAPeliculas();
+        return;
       }
+      aplicarSeñalEmisor(data, true);
     });
-
-    window.addEventListener("popstate", () => {
-      if (/pelicul/i.test(location.href + location.hash)) {
-        detenerAlCambiarAPeliculas();
-      }
-    });
-
-    document.addEventListener("click", (ev) => {
-      const trigger = ev.target.closest("a, button, [role='tab'], [data-seccion], [data-tab]");
-      if (!trigger) return;
-      const texto = (trigger.textContent || "").toLowerCase();
-      const href = (trigger.getAttribute("href") || "").toLowerCase();
-      const dataVal = ((trigger.dataset.seccion || "") + " " + (trigger.dataset.tab || "") + " " + (trigger.dataset.val || "")).toLowerCase();
-      if (
-        texto.includes("película") ||
-        texto.includes("pelicula") ||
-        texto.includes("películas") ||
-        href.includes("pelicul") ||
-        dataVal.includes("pelicul")
-      ) {
-        detenerAlCambiarAPeliculas();
-      }
-    }, true);
-
-    const observadorPantalla = new MutationObserver(() => {
-      const secPeliculas = document.querySelector("#seccionPeliculas, [data-view='peliculas'], .vista-peliculas");
-      if (!secPeliculas) return;
-      const visible = secPeliculas.offsetParent !== null && getComputedStyle(secPeliculas).display !== "none";
-      if (visible) {
-        detenerAlCambiarAPeliculas();
-      }
-    });
-
-    observadorPantalla.observe(document.body, {
-      attributes: true,
-      childList: true,
-      subtree: true,
-      attributeFilter: ["style", "class", "hidden"]
-    });
-
-    window.addEventListener("storage", (ev) => {
-      if (!ev.newValue) return;
-      if (["dnplus_live_signal", "dnplus_tv_signal", "dnplus_emisor_bridge_msg", "dnplus_panel_channels_v2"].includes(ev.key)) {
-        try { aplicarSeñalEmisor(JSON.parse(ev.newValue), true); } catch (e) {}
+    window.addEventListener("storage", (e) => {
+      if (!e || !e.key) return;
+      if (["dnplus_live_signal", "dnplus_tv_signal", "dnplus_emisor_bridge_msg", "dnplus_panel_channels_v2"].includes(e.key) && e.newValue) {
+        try {
+          const parsed = JSON.parse(e.newValue);
+          if (Array.isArray(parsed)) {
+            canalesEmitidos = parsed.filter(esCanalTvValido).map(normalizarItem);
+            renderizarCanales();
+          } else {
+            aplicarSeñalEmisor(parsed, true);
+          }
+        } catch (err) {}
       }
     });
     if (dnBroadcastChannel) {
@@ -1447,19 +1684,14 @@
         if (ev && ev.data) aplicarSeñalEmisor(ev.data, true);
       };
     }
-    window.addEventListener("message", (ev) => {
-      if (ev && ev.data && typeof ev.data === "object") {
-        aplicarSeñalEmisor(ev.data, true);
-      }
-    });
-    window.addEventListener("resize", detectarOrientacion);
-    window.addEventListener("orientationchange", () => setTimeout(detectarOrientacion, 120));
+    window.addEventListener("pagehide", detenerReproductor);
+    window.addEventListener("beforeunload", detenerReproductor);
 
     cargarSeñalLocalInicial();
     detectarOrientacion();
     renderizarCanales();
-    reproducirPrimeroDeTvSiCorresponde(listaActivaRepro);
     initViewerMqtt();
+    reproducirPrimeroDeTvSiCorresponde(listaActivaRepro);
   </script>
 </body>
 </html>
