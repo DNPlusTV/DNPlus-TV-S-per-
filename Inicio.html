@@ -88,10 +88,12 @@
       cursor: pointer;
       flex: 0 0 auto;
     }
-    .cat-pill.active {
+    .cat-pill.active,
+    .cat-pill:focus-visible {
       background: linear-gradient(135deg, var(--blue), var(--cyan));
       color: #ffffff;
       border-color: transparent;
+      outline: none;
     }
 
     .hero-wrap {
@@ -152,17 +154,82 @@
       background: var(--cyan);
     }
 
+    /* ZONA ACTIVA: REPRODUCTOR ESTÁTICO ARRIBA Y CONTENIDO DESLIZANDO DEBAJO */
     .active-cinema-stage {
       display: none;
-      margin: 12px 14px 6px;
+      margin: 0 0 10px;
     }
     .active-cinema-stage.visible { display: block; }
 
+    /* PORTADA / HUB DE SERIE ANTES DE ELEGIR EPISODIO */
+    .serie-hub-card {
+      display: none;
+      margin: 12px 14px 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+    .serie-hub-card.visible { display: block; }
+    .serie-hub-banner {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      max-height: 210px;
+      background: #000000;
+    }
+    .serie-hub-banner img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .serie-hub-overlay {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(7, 11, 20, 0.25) 0%, rgba(7, 11, 20, 0.95) 100%);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 12px;
+    }
+    .serie-hub-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .serie-hub-info h1 {
+      margin: 0 0 4px;
+      font-size: 1.15rem;
+      font-weight: 900;
+      color: #ffffff;
+    }
+    .serie-hub-meta {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--cyan);
+    }
+
+    /* REPRODUCTOR ESTÁTICO PEGADO ARRIBA AL HACER SCROLL */
+    .player-block {
+      display: none;
+    }
+    .player-block.visible { display: block; }
+
+    .static-player-sticky-wrap {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: var(--bg);
+      padding: 8px 14px 6px;
+      border-bottom: 1px solid var(--border);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.78);
+    }
+
     .static-player-zone {
-      position: static;
       background: #000000;
       border: 1px solid var(--border);
-      border-radius: 14px 14px 0 0;
+      border-radius: 14px;
       overflow: hidden;
     }
     .now-playing-bar {
@@ -197,6 +264,9 @@
       font-weight: 900;
       cursor: pointer;
       flex: 0 0 auto;
+    }
+    .btn-volver-flecha:focus-visible {
+      outline: 2px solid var(--cyan);
     }
     #tituloReproPeli {
       white-space: nowrap;
@@ -287,7 +357,6 @@
       border-radius: 6px;
     }
 
-    /* OCULTA AL INICIO; APARECE SOLO AL TOCAR LA PANTALLA */
     .dn-chrono-bar {
       position: absolute;
       left: 12px;
@@ -305,7 +374,8 @@
       opacity: 1;
       pointer-events: auto;
     }
-    .dn-white-play-btn {
+    .dn-white-play-btn,
+    .dn-fs-btn {
       width: 26px;
       height: 26px;
       border-radius: 50%;
@@ -368,12 +438,60 @@
       transition: left 0.1s linear;
     }
 
+    /* PANTALLA COMPLETA AL ROTAR EL CELULAR (LANDSCAPE) O MANUAL */
+    body.landscape-player-fs {
+      overflow: hidden;
+    }
+    body.landscape-player-fs .header-bar,
+    body.landscape-player-fs .search-bar,
+    body.landscape-player-fs .cats-scroll,
+    body.landscape-player-fs .hero-wrap,
+    body.landscape-player-fs .serie-hub-card,
+    body.landscape-player-fs .movie-synopsis-box,
+    body.landscape-player-fs .episodes-box,
+    body.landscape-player-fs .related-section,
+    body.landscape-player-fs .rows-wrap,
+    body.landscape-player-fs .now-playing-bar {
+      display: none !important;
+    }
+    body.landscape-player-fs .active-cinema-stage {
+      display: block !important;
+      margin: 0 !important;
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 9999;
+      background: #000000;
+    }
+    body.landscape-player-fs .player-block,
+    body.landscape-player-fs .static-player-sticky-wrap,
+    body.landscape-player-fs .static-player-zone {
+      display: block !important;
+      width: 100%;
+      height: 100%;
+      padding: 0;
+      border: 0;
+      border-radius: 0;
+      box-shadow: none;
+    }
+    body.landscape-player-fs .player-stage {
+      width: 100vw;
+      height: 100vh;
+      max-height: none;
+      aspect-ratio: auto;
+    }
+
+    /* CONTENIDO DEBAJO DEL REPRODUCTOR ESTÁTICO */
+    .below-player-content {
+      padding: 10px 14px 6px;
+    }
+
     .movie-synopsis-box {
       padding: 11px 13px;
       background: var(--surface);
       border: 1px solid var(--border);
-      border-top: 0;
-      border-radius: 0 0 14px 14px;
+      border-radius: 14px;
     }
     .synopsis-header {
       display: flex;
@@ -404,8 +522,148 @@
       color: #cbd5e1;
     }
 
+    /* EPISODIOS DESLIZABLES DE IZQUIERDA A DERECHA (CELULAR Y TV) */
+    .episodes-box {
+      display: none;
+      margin: 10px 14px 0;
+      padding: 11px 13px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+    }
+    .episodes-box.visible { display: block; }
+    .episodes-header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .episodes-title {
+      font-size: 0.9rem;
+      font-weight: 800;
+      color: var(--cyan);
+      margin: 0;
+    }
+    .tv-nav-arrows {
+      display: flex;
+      gap: 6px;
+    }
+    .tv-arrow-btn {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: #ffffff;
+      border-radius: 8px;
+      width: 30px;
+      height: 28px;
+      font-size: 0.85rem;
+      font-weight: 900;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .tv-arrow-btn:focus-visible {
+      outline: 2px solid var(--cyan);
+    }
+
+    .episodes-scroll {
+      display: flex;
+      flex-direction: row;
+      gap: 10px;
+      overflow-x: auto;
+      overflow-y: hidden;
+      scroll-behavior: smooth;
+      scroll-snap-type: x proximity;
+      -webkit-overflow-scrolling: touch;
+      padding: 4px 2px 6px;
+      scrollbar-width: none;
+    }
+    .episodes-scroll::-webkit-scrollbar { display: none; }
+
+    .ep-card {
+      flex: 0 0 154px;
+      scroll-snap-align: start;
+      background: var(--surface-2);
+      border: 2px solid var(--border);
+      border-radius: 11px;
+      overflow: hidden;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      text-align: left;
+      padding: 0;
+      color: #ffffff;
+      transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+    .ep-card.active {
+      border-color: var(--cyan);
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.35);
+    }
+    .ep-card:focus-visible {
+      outline: none;
+      border-color: #ffffff;
+      transform: scale(1.04);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.65);
+    }
+    .ep-thumb-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #070b14;
+      overflow: hidden;
+    }
+    .ep-thumb-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .ep-num-badge {
+      position: absolute;
+      top: 6px;
+      left: 6px;
+      background: rgba(7, 11, 20, 0.86);
+      border: 1px solid rgba(56, 189, 248, 0.55);
+      color: #ffffff;
+      font-size: 0.68rem;
+      font-weight: 900;
+      padding: 2px 7px;
+      border-radius: 6px;
+    }
+    .ep-play-icon {
+      position: absolute;
+      right: 6px;
+      bottom: 6px;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: rgba(37, 99, 235, 0.92);
+      color: #ffffff;
+      font-size: 0.68rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .ep-card-body {
+      padding: 7px 9px;
+    }
+    .ep-card-title {
+      font-size: 0.8rem;
+      font-weight: 800;
+      color: #ffffff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .ep-card-sub {
+      font-size: 0.7rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
     .related-section {
-      margin-top: 12px;
+      margin: 12px 14px 0;
       display: none;
     }
     .related-section.visible { display: block; }
@@ -416,9 +674,11 @@
       color: #ffffff;
     }
 
+    /* FILAS DE PELÍCULAS DEBAJO DEL REPRODUCTOR (DESLIZABLES IZQUIERDA A DERECHA) */
     .rows-wrap {
       padding: 4px 14px 28px;
     }
+    .rows-wrap.hidden { display: none; }
     .row-section {
       margin-top: 14px;
     }
@@ -430,8 +690,11 @@
     }
     .row-scroll {
       display: flex;
+      flex-direction: row;
       gap: 10px;
       overflow-x: auto;
+      scroll-behavior: smooth;
+      -webkit-overflow-scrolling: touch;
       padding-bottom: 4px;
       scrollbar-width: none;
     }
@@ -439,6 +702,12 @@
     .movie-card {
       flex: 0 0 120px;
       cursor: pointer;
+      border-radius: 10px;
+      transition: transform 0.16s ease;
+    }
+    .movie-card:focus-visible {
+      outline: 2px solid var(--cyan);
+      transform: scale(1.04);
     }
     .movie-poster {
       width: 120px;
@@ -463,6 +732,36 @@
       overflow: hidden;
       text-overflow: ellipsis;
     }
+
+    /* ADAPTACIÓN PARA TV (PANTALLAS ANCHAS / SMART TV / ANDROID TV) */
+    @media (min-width: 900px) {
+      .static-player-sticky-wrap {
+        max-width: 820px;
+        margin: 0 auto;
+      }
+      .player-stage {
+        max-height: 360px;
+      }
+      .below-player-content,
+      .episodes-box,
+      .related-section,
+      .rows-wrap,
+      .serie-hub-card {
+        max-width: 820px;
+        margin-left: auto;
+        margin-right: auto;
+      }
+      .ep-card {
+        flex: 0 0 190px;
+      }
+      .movie-card {
+        flex: 0 0 142px;
+      }
+      .movie-poster {
+        width: 142px;
+        height: 192px;
+      }
+    }
   </style>
   <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
 </head>
@@ -473,7 +772,7 @@
   </header>
 
   <div class="search-bar" id="barraBusqueda">
-    <input type="text" class="search-input" id="inputPeli" placeholder="Buscar película o saga..." />
+    <input type="text" class="search-input" id="inputPeli" placeholder="Buscar película, serie o saga..." />
   </div>
 
   <div class="cats-scroll" id="filaCategorias">
@@ -490,46 +789,83 @@
   </div>
 
   <div class="active-cinema-stage" id="zonaReproductorYRelacionados">
-    <section class="static-player-zone" id="reproductorEstatico">
-      <div class="now-playing-bar">
-        <div class="now-playing-left">
-          <button type="button" class="btn-volver-flecha" id="btnMostrarCarrusel" aria-label="Volver al carrusel" title="Volver al carrusel">←</button>
-          <span id="tituloReproPeli">Idiocracia</span>
-        </div>
-        <span class="now-playing-tag" id="estadoReproPeli">COMEDIA</span>
-      </div>
-
-      <div class="player-stage" id="playerStage">
-        <video id="videoPeli" playsinline></video>
-        <div class="embed-crop-filme" id="embedCropFilme">
-          <iframe id="iframePeli" allowfullscreen allow="autoplay; fullscreen; encrypted-media; picture-in-picture"></iframe>
-        </div>
-        <div class="yt-shield-filme" id="ytShieldFilme"></div>
-
-        <div class="dn-chrono-bar" id="dnChronoBar">
-          <button type="button" class="dn-white-play-btn" id="dnWhitePlayBtn" title="Play / Pausa">⏯</button>
-          <span class="dn-time-label" id="dnCurTime">00:00</span>
-          <div class="dn-chrono-track" id="dnChronoTrack">
-            <div class="dn-chrono-line">
-              <div class="dn-chrono-fill" id="dnChronoFill"></div>
-            </div>
-            <div class="dn-chrono-thumb" id="dnChronoThumb"></div>
+    <!-- PORTADA / HUB DE SERIE AL TOCAR SU LOGO -->
+    <section class="serie-hub-card" id="cajaHubSerie">
+      <div class="serie-hub-banner">
+        <img id="hubSerieImg" src="" alt="Portada Serie" />
+        <div class="serie-hub-overlay">
+          <div class="serie-hub-top">
+            <button type="button" class="btn-volver-flecha" id="btnVolverDesdeHub" aria-label="Volver al catálogo">←</button>
+            <span class="synopsis-badge" id="hubSerieCat">ACCIÓN</span>
           </div>
-          <span class="dn-time-label" id="dnTotTime">56:00</span>
+          <div class="serie-hub-info">
+            <h1 id="hubSerieTitulo">La viuda negra</h1>
+            <div class="serie-hub-meta" id="hubSerieMeta">Temporada 1 · 10 Episodios · Deslizá de izquierda a derecha</div>
+          </div>
         </div>
-
-        <span class="dn-badge-filme">DNPlus TV</span>
       </div>
     </section>
 
-    <section class="movie-synopsis-box" id="cajaDescripcion">
-      <div class="synopsis-header">
-        <span class="synopsis-title" id="descTituloPeli">Idiocracia</span>
-        <span class="synopsis-badge" id="descCatPeli">comedia</span>
+    <!-- REPRODUCTOR ESTÁTICO ARRIBA (SE EXPANDE A PANTALLA COMPLETA AL ROTAR) -->
+    <div class="player-block" id="bloqueReproductor">
+      <div class="static-player-sticky-wrap">
+        <section class="static-player-zone" id="reproductorEstatico">
+          <div class="now-playing-bar">
+            <div class="now-playing-left">
+              <button type="button" class="btn-volver-flecha" id="btnMostrarCarrusel" aria-label="Volver" title="Volver">←</button>
+              <span id="tituloReproPeli">Idiocracia</span>
+            </div>
+            <span class="now-playing-tag" id="estadoReproPeli">COMEDIA</span>
+          </div>
+
+          <div class="player-stage" id="playerStage">
+            <video id="videoPeli" playsinline></video>
+            <div class="embed-crop-filme" id="embedCropFilme">
+              <iframe id="iframePeli" allowfullscreen allow="autoplay; fullscreen; encrypted-media; picture-in-picture"></iframe>
+            </div>
+            <div class="yt-shield-filme" id="ytShieldFilme"></div>
+
+            <div class="dn-chrono-bar" id="dnChronoBar">
+              <button type="button" class="dn-white-play-btn" id="dnWhitePlayBtn" title="Play / Pausa">⏯</button>
+              <span class="dn-time-label" id="dnCurTime">00:00</span>
+              <div class="dn-chrono-track" id="dnChronoTrack">
+                <div class="dn-chrono-line">
+                  <div class="dn-chrono-fill" id="dnChronoFill"></div>
+                </div>
+                <div class="dn-chrono-thumb" id="dnChronoThumb"></div>
+              </div>
+              <span class="dn-time-label" id="dnTotTime">56:00</span>
+              <button type="button" class="dn-fs-btn" id="dnFsBtn" title="Pantalla completa">⛶</button>
+            </div>
+
+            <span class="dn-badge-filme">DNPlus TV</span>
+          </div>
+        </section>
       </div>
-      <p class="synopsis-text" id="descTextoPeli">
-        Un hombre común despierta en un futuro donde la sociedad perdió el sentido común y enfrenta situaciones absurdas para sobrevivir.
-      </p>
+
+      <div class="below-player-content">
+        <section class="movie-synopsis-box" id="cajaDescripcion">
+          <div class="synopsis-header">
+            <span class="synopsis-title" id="descTituloPeli">Idiocracia</span>
+            <span class="synopsis-badge" id="descCatPeli">comedia</span>
+          </div>
+          <p class="synopsis-text" id="descTextoPeli">
+            Un hombre común despierta en un futuro donde la sociedad perdió el sentido común y enfrenta situaciones absurdas para sobrevivir.
+          </p>
+        </section>
+      </div>
+    </div>
+
+    <!-- EPISODIOS DESLIZANDO DE IZQUIERDA A DERECHA DEBAJO DEL REPRODUCTOR -->
+    <section class="episodes-box" id="cajaEpisodios">
+      <div class="episodes-header-row">
+        <h2 class="episodes-title" id="tituloEpisodios">Temporada 1 · Episodios</h2>
+        <div class="tv-nav-arrows">
+          <button type="button" class="tv-arrow-btn" id="btnEpIzq" aria-label="Deslizar izquierda">◀</button>
+          <button type="button" class="tv-arrow-btn" id="btnEpDer" aria-label="Deslizar derecha">▶</button>
+        </div>
+      </div>
+      <div class="episodes-scroll" id="grillaEpisodios"></div>
     </section>
 
     <section class="related-section" id="seccionRelacionados">
@@ -538,10 +874,36 @@
     </section>
   </div>
 
+  <!-- FILAS DE PELÍCULAS DEBAJO DEL REPRODUCTOR -->
   <main class="rows-wrap" id="contenedorFilas"></main>
 
   <script>
+    const LOGO_VIUDA_NEGRA = "https://i.imgur.com/t0P1r84.jpeg";
+
     const PELICULAS = [
+      {
+        tipo: "serie",
+        titulo: "La viuda negra",
+        cat: "accion",
+        saga: "Series",
+        temporada: 1,
+        duracion: 3360,
+        descripcion: "Temporada 1 completa con los 10 episodios disponibles en DNPlus Filme.",
+        img: LOGO_VIUDA_NEGRA,
+        url: "FTJHsZaxQ98",
+        episodios: [
+          { episodio: 1, titulo: "Episodio 1", url: "FTJHsZaxQ98", duracion: 3360, img: LOGO_VIUDA_NEGRA },
+          { episodio: 2, titulo: "Episodio 2", url: "I2RVVaCGZGQ", duracion: 3360, img: LOGO_VIUDA_NEGRA },
+          { episodio: 3, titulo: "Episodio 3", url: "xFCiaHkg96Q", duracion: 3360, img: LOGO_VIUDA_NEGRA },
+          { episodio: 4, titulo: "Episodio 4", url: "_ykLZHMqdAU", duracion: 3360, img: LOGO_VIUDA_NEGRA },
+          { episodio: 5, titulo: "Episodio 5", url: "_ykLZHMqdAU", duracion: 3360, img: LOGO_VIUDA_NEGRA },
+          { episodio: 6, titulo: "Episodio 6", url: "9-hTZ5_FwV0", duracion: 3360, img: LOGO_VIUDA_NEGRA },
+          { episodio: 7, titulo: "Episodio 7", url: "AXc5UF_puDM", duracion: 3360, img: LOGO_VIUDA_NEGRA },
+          { episodio: 8, titulo: "Episodio 8", url: "AXc5UF_puDM", duracion: 3360, img: LOGO_VIUDA_NEGRA },
+          { episodio: 9, titulo: "Episodio 9", url: "NOr8VjjOMQA", duracion: 3360, img: LOGO_VIUDA_NEGRA },
+          { episodio: 10, titulo: "Episodio 10", url: "NOr8VjjOMQA", duracion: 3360, img: LOGO_VIUDA_NEGRA }
+        ]
+      },
       {
         titulo: "Idiocracia",
         cat: "comedia",
@@ -586,15 +948,6 @@
         descripcion: "Una historia conmovedora de superación y lucha familiar frente a la adversidad, demostrando fuerza cuando todo parece en contra.",
         img: "https://images.unsplash.com/photo-1478720568477-152d9b164e26?auto=format&fit=crop&w=800&q=70",
         url: ""
-      },
-      {
-        titulo: "Misión Nocturna",
-        cat: "accion",
-        saga: "accion-extrema",
-        duracion: 3360,
-        descripcion: "Una operación encubierta en plena madrugada se complica y obliga a actuar rápido antes de que caiga el amanecer.",
-        img: "https://images.unsplash.com/photo-1518676590629-3dcbd9c5a5c9?auto=format&fit=crop&w=800&q=70",
-        url: ""
       }
     ];
 
@@ -603,16 +956,22 @@
     const shield = document.getElementById("ytShieldFilme");
     const chronoBar = document.getElementById("dnChronoBar");
     const playBtn = document.getElementById("dnWhitePlayBtn");
+    const fsBtn = document.getElementById("dnFsBtn");
     const chronoTrack = document.getElementById("dnChronoTrack");
     const chronoFill = document.getElementById("dnChronoFill");
     const chronoThumb = document.getElementById("dnChronoThumb");
     const curTimeEl = document.getElementById("dnCurTime");
     const totTimeEl = document.getElementById("dnTotTime");
+    const grillaEpisodiosEl = document.getElementById("grillaEpisodios");
 
     let catActual = "todas";
     let slideIdx = 0;
     let timerSlide = null;
     let hlsPeli = null;
+
+    let serieActual = null;
+    let reproductorAbierto = false;
+    let fsManualActivo = false;
 
     let modoFilmeActual = "embed";
     let reproduciendo = true;
@@ -670,19 +1029,195 @@
       return `https://www.youtube.com/embed/${encodeURIComponent(ytId)}?autoplay=1&playsinline=1&controls=0&rel=0&modestbranding=1&iv_load_policy=3&disablekb=1&enablejsapi=1`;
     }
 
-    function actualizarDescripcion(peli) {
-      document.getElementById("descTituloPeli").textContent = peli.titulo;
+    function esPantallaTV() {
+      return window.innerWidth >= 900;
+    }
+
+    function actualizarPantallaCompletaPorRotacion() {
+      if (esPantallaTV()) {
+        document.body.classList.toggle("landscape-player-fs", reproductorAbierto && fsManualActivo);
+        fsBtn.textContent = fsManualActivo ? "🗗" : "⛶";
+        return;
+      }
+      const esHorizontal = window.matchMedia("(orientation: landscape)").matches || window.innerWidth > window.innerHeight;
+      const activarFs = reproductorAbierto && (esHorizontal || fsManualActivo);
+      document.body.classList.toggle("landscape-player-fs", activarFs);
+      fsBtn.textContent = activarFs ? "🗗" : "⛶";
+    }
+
+    window.addEventListener("orientationchange", () => setTimeout(actualizarPantallaCompletaPorRotacion, 120));
+    window.addEventListener("resize", actualizarPantallaCompletaPorRotacion);
+
+    fsBtn.addEventListener("click", (ev) => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      fsManualActivo = !fsManualActivo;
+      actualizarPantallaCompletaPorRotacion();
+    });
+
+    document.getElementById("btnEpIzq").onclick = () => {
+      grillaEpisodiosEl.scrollBy({ left: -260, behavior: "smooth" });
+    };
+    document.getElementById("btnEpDer").onclick = () => {
+      grillaEpisodiosEl.scrollBy({ left: 260, behavior: "smooth" });
+    };
+
+    function actualizarDescripcion(peli, subtituloExtra = "") {
+      document.getElementById("descTituloPeli").textContent = subtituloExtra
+        ? `${peli.titulo} · ${subtituloExtra}`
+        : peli.titulo;
       document.getElementById("descCatPeli").textContent = peli.cat;
       document.getElementById("descTextoPeli").textContent = peli.descripcion || "Sin descripción disponible.";
     }
 
-    function renderRelacionados(peli) {
+    function detenerReproductor() {
+      clearInterval(timerCrono);
+      chronoBar.classList.remove("visible");
+      reproductorAbierto = false;
+      fsManualActivo = false;
+      actualizarPantallaCompletaPorRotacion();
+
+      if (hlsPeli) {
+        hlsPeli.destroy();
+        hlsPeli = null;
+      }
+      vidEl.pause();
+      vidEl.removeAttribute("src");
+      vidEl.load();
+      ifrEl.src = "";
+    }
+
+    function reproducirFuenteDirecta(urlReal, durSeg, tituloCabecera) {
+      reproductorAbierto = true;
+      document.getElementById("cajaHubSerie").classList.remove("visible");
+      document.getElementById("bloqueReproductor").classList.add("visible");
+      actualizarPantallaCompletaPorRotacion();
+
+      chronoBar.classList.remove("visible");
+      segActual = 0;
+      duracionTotal = Number(durSeg) || 3360;
+      reproduciendo = true;
+      playBtn.textContent = "⏯";
+      pintarCrono();
+
+      document.getElementById("tituloReproPeli").textContent = tituloCabecera;
+      const cropBox = document.getElementById("embedCropFilme");
+
+      if (hlsPeli) {
+        hlsPeli.destroy();
+        hlsPeli = null;
+      }
+
+      const limpUrl = String(urlReal || "").trim();
+      if (!limpUrl) {
+        modoFilmeActual = "native";
+        vidEl.pause();
+        vidEl.removeAttribute("src");
+        vidEl.load();
+        vidEl.style.display = "block";
+        cropBox.classList.remove("active", "yt-cropped");
+        ifrEl.src = "";
+        clearInterval(timerCrono);
+        return;
+      }
+
+      const ytId = extraerIdYouTube(limpUrl);
+      const esEmbedGenerico = !ytId && (/embed|player|jwplayer/i.test(limpUrl) && !/\.m3u8|\.mp4/i.test(limpUrl));
+
+      if (ytId || esEmbedGenerico) {
+        modoFilmeActual = "embed";
+        vidEl.pause();
+        vidEl.removeAttribute("src");
+        vidEl.load();
+        vidEl.style.display = "none";
+        cropBox.classList.add("active");
+        cropBox.classList.toggle("yt-cropped", Boolean(ytId));
+        ifrEl.src = ytId ? construirEmbedYouTubeLimpio(ytId) : limpUrl;
+        iniciarCrono();
+      } else {
+        modoFilmeActual = "native";
+        clearInterval(timerCrono);
+        ifrEl.src = "";
+        cropBox.classList.remove("active", "yt-cropped");
+        vidEl.style.display = "block";
+
+        if (window.Hls && Hls.isSupported() && /\.m3u8/i.test(limpUrl)) {
+          hlsPeli = new Hls({ enableWorker: true });
+          hlsPeli.loadSource(limpUrl);
+          hlsPeli.attachMedia(vidEl);
+          hlsPeli.on(Hls.Events.MANIFEST_PARSED, () => {
+            vidEl.play().catch(() => {});
+          });
+        } else {
+          vidEl.src = limpUrl;
+          vidEl.load();
+          vidEl.play().catch(() => {});
+        }
+      }
+    }
+
+    function renderEpisodiosSerie(peli, epActivoIdx = -1) {
+      const box = document.getElementById("cajaEpisodios");
+      const grilla = grillaEpisodiosEl;
+      const tituloEp = document.getElementById("tituloEpisodios");
+      grilla.innerHTML = "";
+
+      const eps = Array.isArray(peli.episodios) ? peli.episodios : [];
+      if (!eps.length) {
+        box.classList.remove("visible");
+        return;
+      }
+
+      const tempNum = Number(peli.temporada) || 1;
+      tituloEp.textContent = `${peli.titulo} · Temporada ${tempNum} (${eps.length} Episodios)`;
+
+      eps.forEach((ep, idx) => {
+        const numEp = ep.episodio || idx + 1;
+        const nombreEp = ep.titulo || `Episodio ${numEp}`;
+        const logoEp = ep.img || peli.img;
+
+        const card = document.createElement("button");
+        card.type = "button";
+        card.tabIndex = 0;
+        card.className = `ep-card ${idx === epActivoIdx ? "active" : ""}`;
+        card.innerHTML = `
+          <div class="ep-thumb-wrap">
+            <img src="${logoEp}" alt="${nombreEp}" />
+            <span class="ep-num-badge">EP ${numEp}</span>
+            <span class="ep-play-icon">▶</span>
+          </div>
+          <div class="ep-card-body">
+            <div class="ep-card-title">${nombreEp}</div>
+            <div class="ep-card-sub">Temp ${tempNum} · ${peli.titulo}</div>
+          </div>
+        `;
+
+        card.onfocus = () => {
+          card.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+        };
+
+        card.onclick = () => {
+          grilla.querySelectorAll(".ep-card").forEach((c, cIdx) => c.classList.toggle("active", cIdx === idx));
+          document.getElementById("estadoReproPeli").textContent = (peli.cat || "accion").toUpperCase();
+          actualizarDescripcion(peli, nombreEp);
+          reproducirFuenteDirecta(ep.url || peli.url, ep.duracion || peli.duracion, `${peli.titulo} · ${nombreEp}`);
+          card.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+        };
+
+        grilla.appendChild(card);
+      });
+
+      grilla.scrollLeft = 0;
+      box.classList.add("visible");
+    }
+
+    function renderRelacionados(peli, esSerieConEpisodios = false) {
       const sec = document.getElementById("seccionRelacionados");
       const fila = document.getElementById("filaRelacionados");
       const tituloRel = document.getElementById("tituloRelacionados");
       fila.innerHTML = "";
 
-      if (!peli) {
+      if (!peli || esSerieConEpisodios) {
         sec.classList.remove("visible");
         return;
       }
@@ -705,6 +1240,7 @@
       lista.forEach((rel) => {
         const card = document.createElement("div");
         card.className = "movie-card";
+        card.tabIndex = 0;
         card.innerHTML = `
           <div class="movie-poster"><img src="${rel.img}" alt="${rel.titulo}"></div>
           <div class="movie-name">${rel.titulo}</div>
@@ -716,81 +1252,50 @@
       sec.classList.add("visible");
     }
 
-    function setVistaReproductorActiva(activa) {
-      document.getElementById("heroWrap").classList.toggle("hidden", activa);
-      document.getElementById("zonaReproductorYRelacionados").classList.toggle("visible", activa);
+    function abrirHubSerie(peli) {
+      serieActual = peli;
+      detenerReproductor();
+
+      document.getElementById("heroWrap").classList.add("hidden");
+      document.getElementById("contenedorFilas").classList.add("hidden");
+      document.getElementById("zonaReproductorYRelacionados").classList.add("visible");
+      document.getElementById("bloqueReproductor").classList.remove("visible");
+
+      const eps = Array.isArray(peli.episodios) ? peli.episodios : [];
+      document.getElementById("hubSerieImg").src = peli.img;
+      document.getElementById("hubSerieCat").textContent = (peli.cat || "serie").toUpperCase();
+      document.getElementById("hubSerieTitulo").textContent = peli.titulo;
+      document.getElementById("hubSerieMeta").textContent = `Temporada ${peli.temporada || 1} · ${eps.length} Episodios · Deslizá de izquierda a derecha`;
+      document.getElementById("cajaHubSerie").classList.add("visible");
+
+      renderEpisodiosSerie(peli, -1);
+      renderRelacionados(peli, true);
+      window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
     function seleccionarPelicula(peli, llevarAlReproductor = true) {
       if (!peli) return;
 
-      setVistaReproductorActiva(true);
-      chronoBar.classList.remove("visible");
-      segActual = 0;
-      duracionTotal = Number(peli.duracion) || 3360;
-      reproduciendo = true;
-      playBtn.textContent = "⏯";
-      pintarCrono();
+      const eps = Array.isArray(peli.episodios) ? peli.episodios : [];
+      if (eps.length) {
+        abrirHubSerie(peli);
+        return;
+      }
 
-      const cropBox = document.getElementById("embedCropFilme");
-      document.getElementById("tituloReproPeli").textContent = peli.titulo;
-      document.getElementById("estadoReproPeli").textContent = peli.cat.toUpperCase();
+      serieActual = null;
+      document.getElementById("heroWrap").classList.add("hidden");
+      document.getElementById("contenedorFilas").classList.remove("hidden");
+      document.getElementById("zonaReproductorYRelacionados").classList.add("visible");
+      document.getElementById("cajaHubSerie").classList.remove("visible");
+      document.getElementById("cajaEpisodios").classList.remove("visible");
+      document.getElementById("estadoReproPeli").textContent = (peli.cat || "comedia").toUpperCase();
+
       actualizarDescripcion(peli);
-      renderRelacionados(peli);
-
-      if (hlsPeli) {
-        hlsPeli.destroy();
-        hlsPeli = null;
-      }
-
-      const urlReal = String(peli.url || "").trim();
-      if (!urlReal) {
-        modoFilmeActual = "native";
-        vidEl.pause();
-        vidEl.removeAttribute("src");
-        vidEl.load();
-        vidEl.style.display = "block";
-        cropBox.classList.remove("active", "yt-cropped");
-        ifrEl.src = "";
-        clearInterval(timerCrono);
-      } else {
-        const ytId = extraerIdYouTube(urlReal);
-        const esEmbedGenerico = !ytId && (/embed|player|jwplayer/i.test(urlReal) && !/\.m3u8|\.mp4/i.test(urlReal));
-
-        if (ytId || esEmbedGenerico) {
-          modoFilmeActual = "embed";
-          vidEl.pause();
-          vidEl.removeAttribute("src");
-          vidEl.load();
-          vidEl.style.display = "none";
-          cropBox.classList.add("active");
-          cropBox.classList.toggle("yt-cropped", Boolean(ytId));
-          ifrEl.src = ytId ? construirEmbedYouTubeLimpio(ytId) : urlReal;
-          iniciarCrono();
-        } else {
-          modoFilmeActual = "native";
-          clearInterval(timerCrono);
-          ifrEl.src = "";
-          cropBox.classList.remove("active", "yt-cropped");
-          vidEl.style.display = "block";
-
-          if (window.Hls && Hls.isSupported() && /\.m3u8/i.test(urlReal)) {
-            hlsPeli = new Hls({ enableWorker: true });
-            hlsPeli.loadSource(urlReal);
-            hlsPeli.attachMedia(vidEl);
-            hlsPeli.on(Hls.Events.MANIFEST_PARSED, () => {
-              vidEl.play().catch(() => {});
-            });
-          } else {
-            vidEl.src = urlReal;
-            vidEl.load();
-            vidEl.play().catch(() => {});
-          }
-        }
-      }
+      reproducirFuenteDirecta(peli.url, peli.duracion, peli.titulo);
+      renderRelacionados(peli, false);
 
       if (llevarAlReproductor) {
-        document.getElementById("zonaReproductorYRelacionados").scrollIntoView({ behavior: "smooth", block: "nearest" });
+        window.scrollTo({ top: 0, behavior: "smooth" });
       }
     }
 
@@ -888,11 +1393,27 @@
       chronoBar.classList.toggle("visible");
     });
 
+    function volverAlCatalogoPrincipal() {
+      serieActual = null;
+      detenerReproductor();
+      document.getElementById("cajaHubSerie").classList.remove("visible");
+      document.getElementById("bloqueReproductor").classList.remove("visible");
+      document.getElementById("cajaEpisodios").classList.remove("visible");
+      document.getElementById("seccionRelacionados").classList.remove("visible");
+      document.getElementById("zonaReproductorYRelacionados").classList.remove("visible");
+      document.getElementById("heroWrap").classList.remove("hidden");
+      document.getElementById("contenedorFilas").classList.remove("hidden");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    document.getElementById("btnVolverDesdeHub").onclick = volverAlCatalogoPrincipal;
+
     document.getElementById("btnMostrarCarrusel").onclick = () => {
-      clearInterval(timerCrono);
-      chronoBar.classList.remove("visible");
-      setVistaReproductorActiva(false);
-      document.getElementById("heroWrap").scrollIntoView({ behavior: "smooth", block: "nearest" });
+      if (serieActual) {
+        abrirHubSerie(serieActual);
+      } else {
+        volverAlCatalogoPrincipal();
+      }
     };
 
     function renderHero() {
@@ -958,11 +1479,18 @@
         items.forEach((p) => {
           const card = document.createElement("div");
           card.className = "movie-card";
+          card.tabIndex = 0;
           card.innerHTML = `
             <div class="movie-poster"><img src="${p.img}" alt="${p.titulo}"></div>
             <div class="movie-name">${p.titulo}</div>
           `;
           card.onclick = () => seleccionarPelicula(p, true);
+          card.onkeydown = (ev) => {
+            if (ev.key === "Enter" || ev.key === " ") {
+              ev.preventDefault();
+              seleccionarPelicula(p, true);
+            }
+          };
           row.appendChild(card);
         });
 
@@ -1022,7 +1550,6 @@
       };
     });
 
-    setVistaReproductorActiva(false);
     renderHero();
     renderFilas();
     cargarPeliculaDesdeUrl();
