@@ -23,6 +23,7 @@
       color: var(--text);
       font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
       min-height: 100%;
+      padding-bottom: 72px;
     }
 
     .header-bar {
@@ -96,6 +97,7 @@
       outline: none;
     }
 
+    /* Carrusel principal visible solo cuando no hay contenido abierto */
     .hero-wrap {
       padding: 12px 14px 4px;
     }
@@ -105,7 +107,7 @@
       border-radius: 14px;
       overflow: hidden;
       aspect-ratio: 16 / 9;
-      max-height: 215px;
+      max-height: 220px;
       width: 100%;
       background: var(--surface);
       border: 1px solid var(--border);
@@ -154,6 +156,7 @@
       background: var(--cyan);
     }
 
+    /* Escenario activo: oculto por defecto para que nunca haya reproductor vacío al inicio */
     .active-cinema-stage {
       display: none;
       margin: 0 0 10px;
@@ -173,7 +176,7 @@
       position: relative;
       width: 100%;
       aspect-ratio: 16 / 9;
-      max-height: 210px;
+      max-height: 220px;
       background: #000000;
     }
     .serie-hub-banner img {
@@ -185,7 +188,7 @@
     .serie-hub-overlay {
       position: absolute;
       inset: 0;
-      background: linear-gradient(180deg, rgba(7, 11, 20, 0.25) 0%, rgba(7, 11, 20, 0.95) 100%);
+      background: linear-gradient(180deg, rgba(7, 11, 20, 0.25) 0%, rgba(7, 11, 20, 0.96) 100%);
       display: flex;
       flex-direction: column;
       justify-content: space-between;
@@ -196,9 +199,15 @@
       align-items: center;
       justify-content: space-between;
     }
+    .serie-hub-bottom {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 10px;
+    }
     .serie-hub-info h1 {
       margin: 0 0 4px;
-      font-size: 1.15rem;
+      font-size: 1.12rem;
       font-weight: 900;
       color: #ffffff;
     }
@@ -207,12 +216,25 @@
       font-weight: 700;
       color: var(--cyan);
     }
+    .btn-play-serie {
+      background: linear-gradient(135deg, var(--blue), var(--cyan));
+      color: #ffffff;
+      border: 0;
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-size: 0.8rem;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+      flex: 0 0 auto;
+    }
 
     .player-block {
       display: none;
     }
     .player-block.visible { display: block; }
 
+    /* Reproductor estático pegado arriba al elegir contenido */
     .static-player-sticky-wrap {
       position: sticky;
       top: 0;
@@ -284,6 +306,14 @@
       overflow: hidden;
       cursor: pointer;
       user-select: none;
+    }
+    .player-stage:fullscreen,
+    .player-stage:-webkit-full-screen {
+      width: 100vw;
+      height: 100vh;
+      max-height: none;
+      aspect-ratio: auto;
+      border-radius: 0;
     }
     .player-stage video {
       width: 100%;
@@ -633,7 +663,7 @@
     }
 
     .rows-wrap {
-      padding: 4px 14px 28px;
+      padding: 4px 14px 36px;
     }
     .rows-wrap.hidden { display: none; }
     .row-section {
@@ -709,11 +739,13 @@
     <button type="button" class="cat-pill" data-cat="trailer-dnplus-pelis">Trailler DNPlus pelis</button>
   </div>
 
+  <!-- Carrusel superior: tapa la zona antes de elegir contenido -->
   <div class="hero-wrap" id="heroWrap">
     <div class="hero-carousel" id="carruselHero"></div>
     <div class="hero-dots" id="puntosHero"></div>
   </div>
 
+  <!-- Zona activa: oculta hasta que se elige una película, serie o episodio -->
   <div class="active-cinema-stage" id="zonaReproductorYRelacionados">
     <section class="serie-hub-card" id="cajaHubSerie">
       <div class="serie-hub-banner">
@@ -723,9 +755,12 @@
             <button type="button" class="btn-volver-flecha" id="btnVolverDesdeHub" aria-label="Volver al catálogo">←</button>
             <span class="synopsis-badge" id="hubSerieCat">ACCIÓN</span>
           </div>
-          <div class="serie-hub-info">
-            <h1 id="hubSerieTitulo">La viuda negra</h1>
-            <div class="serie-hub-meta" id="hubSerieMeta">Temporada 1 · Episodios</div>
+          <div class="serie-hub-bottom">
+            <div class="serie-hub-info">
+              <h1 id="hubSerieTitulo">La viuda negra</h1>
+              <div class="serie-hub-meta" id="hubSerieMeta">Temporada 1 · Episodios</div>
+            </div>
+            <button type="button" class="btn-play-serie" id="btnReproducirSerie">▶ Ver Ep. 1</button>
           </div>
         </div>
       </div>
@@ -927,6 +962,7 @@
       return Array.from(mapa.values());
     }
 
+    const stageEl = document.getElementById("playerStage");
     const vidEl = document.getElementById("videoPeli");
     const ifrEl = document.getElementById("iframePeli");
     const shield = document.getElementById("ytShieldFilme");
@@ -1006,8 +1042,51 @@
       return `https://www.youtube.com/embed/${encodeURIComponent(ytId)}?autoplay=1&playsinline=1&controls=0&rel=0&modestbranding=1&iv_load_policy=3&disablekb=1&enablejsapi=1`;
     }
 
+    async function entrarPantallaCompleta() {
+      try {
+        if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+          if (stageEl.requestFullscreen) {
+            await stageEl.requestFullscreen();
+          } else if (stageEl.webkitRequestFullscreen) {
+            stageEl.webkitRequestFullscreen();
+          } else if (modoFilmeActual === "native" && vidEl.webkitEnterFullscreen) {
+            vidEl.webkitEnterFullscreen();
+          }
+        }
+        if (screen.orientation && screen.orientation.lock) {
+          await screen.orientation.lock("landscape").catch(() => {});
+        }
+      } catch (e) {}
+    }
+
+    async function salirPantallaCompleta() {
+      try {
+        if (document.fullscreenElement) {
+          await document.exitFullscreen().catch(() => {});
+        } else if (document.webkitFullscreenElement && document.webkitExitFullscreen) {
+          document.webkitExitFullscreen();
+        }
+        if (screen.orientation && screen.orientation.unlock) {
+          screen.orientation.unlock();
+        }
+      } catch (e) {}
+    }
+
+    function manejarRotacionDispositivo() {
+      if (!reproductorAbierto) return;
+      const esHorizontal = window.innerWidth > window.innerHeight;
+      if (esHorizontal) {
+        entrarPantallaCompleta();
+      } else if (document.fullscreenElement || document.webkitFullscreenElement) {
+        salirPantallaCompleta();
+      }
+    }
+
     function detenerReproductor() {
       clearInterval(timerCrono);
+      if (document.fullscreenElement || document.webkitFullscreenElement) {
+        salirPantallaCompleta();
+      }
       if (hlsPeli) {
         try { hlsPeli.destroy(); } catch (e) {}
         hlsPeli = null;
@@ -1029,11 +1108,13 @@
       document.getElementById("cajaHubSerie").classList.remove("visible");
       document.getElementById("cajaEpisodios").classList.remove("visible");
       document.getElementById("seccionRelacionados").classList.remove("visible");
+      renderizarHero();
     }
 
     function cargarMedioEnReproductor(urlRaw, titulo, cat, durSeg, descripcion, formatForzado = "auto") {
       detenerReproductor();
       reproductorAbierto = true;
+      document.getElementById("heroWrap").classList.add("hidden");
       document.getElementById("zonaReproductorYRelacionados").classList.add("visible");
       document.getElementById("bloqueReproductor").classList.add("visible");
       document.getElementById("cajaHubSerie").classList.remove("visible");
@@ -1060,6 +1141,7 @@
         cropEl.classList.remove("yt-cropped");
         ifrEl.src = "about:blank";
         iniciarCrono();
+        manejarRotacionDispositivo();
         return;
       }
 
@@ -1094,6 +1176,8 @@
         ifrEl.src = raw;
         iniciarCrono();
       }
+
+      manejarRotacionDispositivo();
     }
 
     function obtenerTemporadasDeSerie(serie) {
@@ -1114,13 +1198,13 @@
         pill.onclick = () => {
           temporadaSeleccionada = t;
           pintarSelectorTemporadas(serie);
-          renderizarEpisodiosSerie(serie, -1, false);
+          renderizarEpisodiosSerie(serie, -1);
         };
         selectorTemporadasEl.appendChild(pill);
       });
     }
 
-    function renderizarEpisodiosSerie(serie, epActivoIdx = -1, reproducirAlElegir = false) {
+    function renderizarEpisodiosSerie(serie, epActivoIdx = -1) {
       const cajaEp = document.getElementById("cajaEpisodios");
       const epsAll = Array.isArray(serie?.episodios) ? serie.episodios : [];
       const epsTemp = epsAll.filter((ep) => (Number(ep.temporada) || Number(serie?.temporada) || 1) === Number(temporadaSeleccionada));
@@ -1154,17 +1238,15 @@
           </div>
         `;
         card.onclick = () => {
-          renderizarEpisodiosSerie(serie, i, true);
-          if (reproducirAlElegir || true) {
-            cargarMedioEnReproductor(
-              ep.url || serie.url,
-              `${serie.titulo} · ${tituloEp}`,
-              serie.cat,
-              ep.duracion || serie.duracion || 3360,
-              serie.descripcion || "",
-              ep.format || serie.format || "auto"
-            );
-          }
+          renderizarEpisodiosSerie(serie, i);
+          cargarMedioEnReproductor(
+            ep.url || serie.url,
+            `${serie.titulo} · ${tituloEp}`,
+            serie.cat,
+            ep.duracion || serie.duracion || 3360,
+            serie.descripcion || "",
+            ep.format || serie.format || "auto"
+          );
         };
         grillaEpisodiosEl.appendChild(card);
       });
@@ -1176,6 +1258,7 @@
       detenerReproductor();
       reproductorAbierto = false;
 
+      document.getElementById("heroWrap").classList.add("hidden");
       document.getElementById("zonaReproductorYRelacionados").classList.add("visible");
       document.getElementById("bloqueReproductor").classList.remove("visible");
       document.getElementById("cajaHubSerie").classList.add("visible");
@@ -1186,8 +1269,27 @@
       const totalEp = Array.isArray(serie.episodios) ? serie.episodios.length : 0;
       document.getElementById("hubSerieMeta").textContent = `Temporada ${temporadaSeleccionada} · ${totalEp} Episodios`;
 
+      const primerEp = Array.isArray(serie.episodios) && serie.episodios[0] ? serie.episodios[0] : null;
+      const btnPlaySerie = document.getElementById("btnReproducirSerie");
+      btnPlaySerie.textContent = primerEp ? `▶ ${primerEp.titulo || "Ver Ep. 1"}` : "▶ Ver ahora";
+      btnPlaySerie.onclick = () => {
+        if (primerEp) {
+          cargarMedioEnReproductor(
+            primerEp.url || serie.url,
+            `${serie.titulo} · ${primerEp.titulo || "Episodio 1"}`,
+            serie.cat,
+            primerEp.duracion || serie.duracion || 3360,
+            serie.descripcion || "",
+            primerEp.format || serie.format || "auto"
+          );
+          renderizarEpisodiosSerie(serie, 0);
+        } else {
+          cargarMedioEnReproductor(serie.url, serie.titulo, serie.cat, serie.duracion || 3360, serie.descripcion || "", serie.format || "auto");
+        }
+      };
+
       pintarSelectorTemporadas(serie);
-      renderizarEpisodiosSerie(serie, -1, false);
+      renderizarEpisodiosSerie(serie, -1);
       renderizarRelacionados(serie);
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
@@ -1242,7 +1344,7 @@
       const catalogo = obtenerCatalogoCompleto();
       const slides = catalogo.filter((p) => p.img && (p.url || (p.episodios && p.episodios.length)));
 
-      if (!slides.length || catActual !== "todas") {
+      if (!slides.length || catActual !== "todas" || reproductorAbierto || serieActual) {
         wrap.classList.add("hidden");
         clearInterval(timerSlide);
         return;
@@ -1402,15 +1504,26 @@
 
     fsBtn.onclick = (ev) => {
       ev.stopPropagation();
-      const stage = document.getElementById("playerStage");
-      if (document.fullscreenElement) {
-        document.exitFullscreen().catch(() => {});
-      } else if (stage.requestFullscreen) {
-        stage.requestFullscreen().catch(() => {});
-      } else if (vidEl.webkitEnterFullscreen) {
-        vidEl.webkitEnterFullscreen();
+      if (document.fullscreenElement || document.webkitFullscreenElement) {
+        salirPantallaCompleta();
+      } else {
+        entrarPantallaCompleta();
       }
     };
+
+    chronoTrack.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      const rect = chronoTrack.getBoundingClientRect();
+      if (!rect.width) return;
+      const pct = Math.min(1, Math.max(0, (ev.clientX - rect.left) / rect.width));
+      segActual = Math.floor(pct * duracionTotal);
+      pintarCrono();
+      if (modoFilmeActual === "native" && Number.isFinite(vidEl.duration) && vidEl.duration > 0) {
+        vidEl.currentTime = pct * vidEl.duration;
+      } else if (modoFilmeActual === "embed") {
+        cmdYT("seekTo", [segActual, true]);
+      }
+    });
 
     vidEl.addEventListener("timeupdate", () => {
       if (modoFilmeActual !== "native" || arrastrando) return;
@@ -1420,6 +1533,9 @@
       }
       pintarCrono();
     });
+
+    window.addEventListener("resize", manejarRotacionDispositivo);
+    window.addEventListener("orientationchange", manejarRotacionDispositivo);
 
     window.addEventListener("message", (event) => {
       if (!event.data) return;
