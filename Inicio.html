@@ -947,7 +947,7 @@
 
     <section class="episodes-box" id="cajaEpisodios">
       <div class="episodes-header-row">
-        <h2 class="episodes-title" id="tituloEpisodios">Temporada 1 · Episodios</h2>
+        <h2 class="episodes-title" id="tituloEpisodios">Temporada · Episodios</h2>
         <div class="season-pills" id="selectorTemporadas"></div>
         <div class="tv-nav-arrows">
           <button type="button" class="tv-arrow-btn" id="btnEpIzq" aria-label="Deslizar izquierda">◀</button>
@@ -968,49 +968,35 @@
   <script>
     const RECIBIDOS_VIEWER_KEY = "dnplus_filme_recibidos_v1";
     const ENVIO_BRIDGE_KEY = "dnplus_filme_envio_bridge_v1";
-    const STREAM_POR_DEFECTO = "https://cdn.jwplayer.com/manifests/Newt7X0a.m3u8";
-    /* Reemplazá esta ruta por la URL pública de tu imagen de Selena cuando la subas */
-    const LOGO_SELENA = "selena_la_serie_poster.jpg";
 
-    const CODIGOS_A_M3U8 = {
-      "Newt7X0a": "https://cdn.jwplayer.com/manifests/Newt7X0a.m3u8",
-      "JtgVNWzT": "https://cdn.jwplayer.com/manifests/Newt7X0a.m3u8"
-    };
+    /* =========================================================================
+       ZONA DE CARGA EDITABLE:
+       Agregá o editá acá tus temporadas y episodios (.m3u8 o .mp4).
+       Ejemplo:
+       {
+         tipo: "temporada",
+         titulo: "Selena",
+         cat: "series",
+         saga: "Selena",
+         temporada: 1,
+         descripcion: "Descripción editable de la temporada.",
+         img: "https://i.imgur.com/XR4Qq5x.jpeg",
+         episodios: [
+           { episodio: 1, titulo: "S01 E01", url: "https://.../ep1.m3u8", temporada: 1, img: "https://i.imgur.com/XR4Qq5x.jpeg" }
+         ]
+       }
+       ========================================================================= */
+    const CARGA_MANUAL_TEMPORADAS = [];
+
+    const CODIGOS_A_M3U8 = {};
 
     const filmeChannel = (typeof BroadcastChannel !== "undefined")
       ? new BroadcastChannel("dnplus_filme_canal_v1")
       : null;
 
-    const ITEMS_INICIALES = [
-      {
-        tipo: "temporada",
-        titulo: "Selena",
-        cat: "series",
-        saga: "Selena",
-        temporada: 1,
-        descripcion: "Temporada 1 de Selena en DNPlus Filme. Entrá, elegí episodio o tocá Play.",
-        img: LOGO_SELENA,
-        url: STREAM_POR_DEFECTO,
-        episodios: [
-          { episodio: 1, titulo: "Episodio 1", url: STREAM_POR_DEFECTO, temporada: 1, img: LOGO_SELENA },
-          { episodio: 2, titulo: "Episodio 2", url: STREAM_POR_DEFECTO, temporada: 1, img: LOGO_SELENA }
-        ]
-      },
-      {
-        tipo: "pelicula",
-        titulo: "Idiocracia",
-        cat: "comedia",
-        saga: "comedia-clasica",
-        temporada: 1,
-        descripcion: "Un hombre común despierta en un futuro sin sentido común. Tocá Play para reproducir.",
-        img: "https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=800&q=70",
-        url: STREAM_POR_DEFECTO
-      }
-    ];
-
     function normalizarImagen(raw) {
       const val = String(raw || "").trim();
-      if (!val) return "https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=800&q=70";
+      if (!val) return "https://i.imgur.com/XR4Qq5x.jpeg";
       if (/^https?:\/\//i.test(val) || val.startsWith("data:") || val.startsWith("blob:")) return val;
       if (/^hancho-iptv\//i.test(val)) return `https://telechancho.github.io/${val}`;
       return `https://dnplustv.github.io/${val.replace(/^\/+/, "")}`;
@@ -1083,11 +1069,12 @@
     function obtenerCatalogoConVideo() {
       const recibidos = leerRecibidosGuardados();
       const mapa = new Map();
-      [...recibidos, ...ITEMS_INICIALES].forEach((rawItem) => {
+      [...recibidos, ...CARGA_MANUAL_TEMPORADAS].forEach((rawItem) => {
         const valido = sanitizarItemConVideo(rawItem);
         if (!valido) return;
-        if (!mapa.has(valido.titulo)) {
-          mapa.set(valido.titulo, valido);
+        const clave = `${valido.titulo}__${valido.temporada}`;
+        if (!mapa.has(clave)) {
+          mapa.set(clave, valido);
         }
       });
       return Array.from(mapa.values());
@@ -1227,7 +1214,7 @@
       landscapeStrip.innerHTML = "";
 
       if (itemSeleccionado && Array.isArray(itemSeleccionado.episodios) && itemSeleccionado.episodios.length) {
-        document.getElementById("landscapeTopTitle").textContent = `${itemSeleccionado.titulo} · Episodios`;
+        document.getElementById("landscapeTopTitle").textContent = `${itemSeleccionado.titulo} · Temporada ${temporadaSeleccionada}`;
         itemSeleccionado.episodios.forEach((ep, idx) => {
           const numEp = ep.episodio || idx + 1;
           const tituloEp = ep.titulo || `Episodio ${numEp}`;
@@ -1237,7 +1224,7 @@
           btn.className = `ls-logo-item ${tituloActivo === fullTitle ? "active" : ""}`;
           btn.innerHTML = `
             <img src="${normalizarImagen(ep.img || itemSeleccionado.img)}" alt="${tituloEp}" />
-            <div class="ls-logo-name">EP ${numEp} · ${tituloEp}</div>
+            <div class="ls-logo-name">${tituloEp}</div>
           `;
           btn.onclick = (e) => {
             e.stopPropagation();
@@ -1589,7 +1576,7 @@
 
       cont.innerHTML = "";
       if (!filtradas.length) {
-        cont.innerHTML = `<div class="empty-state">Todavía no hay temporadas o títulos con video cargados.</div>`;
+        cont.innerHTML = `<div class="empty-state">Cargá una temporada o título en CARGA_MANUAL_TEMPORADAS para empezar.</div>`;
         return;
       }
 
