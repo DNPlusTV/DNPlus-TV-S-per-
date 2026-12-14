@@ -450,8 +450,8 @@
       min-width: 0;
     }
     .ch-icon {
-      width: 38px;
-      height: 38px;
+      width: 40px;
+      height: 40px;
       border-radius: 9px;
       background: var(--surface-2);
       border: 1px solid var(--border);
@@ -463,6 +463,12 @@
       color: #ffffff;
       flex: 0 0 auto;
       overflow: hidden;
+    }
+    .ch-icon img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
     }
     .ch-num {
       font-size: 0.95rem;
@@ -580,7 +586,7 @@
       <div class="tv-overlay" id="tvOverlay">
         <div class="tv-top">
           <div class="tv-top-left">
-            <button type="button" class="tv-back-btn" id="tvBtnVolver" title="Volver">‹</button>
+            <button type="button" class="tv-back-btn" id="tvBtnVolver" title="Volver y detener">‹</button>
             <button type="button" class="tv-float-cat-btn" id="tvBtnCategoria">☰ Canales</button>
             <span class="tv-title-now" id="tvTituloCanal">DNPlus TV</span>
           </div>
@@ -683,14 +689,14 @@
       : null;
 
     const CANALES_BASE = [
-      { title: "SOL TV", paisKey: "py", paisNombre: "Paraguay", category: "tv", format: "auto", url: "https://cdn.streamhispanatv.net:3409/live/soltvlive.m3u8" },
-      { title: "El Ocho TV", paisKey: "otro", paisNombre: "Otro", category: "tv", format: "auto", url: "https://g2.mc-hor.transport.edge-access.net/a05/ngrp:elochotv-100168_all/Playlist.m3u8?sense=true" },
-      { title: "OnlyMex", paisKey: "mx", paisNombre: "México", category: "tv", format: "auto", url: "https://channel01-onlymex.akamaized.net/hls/live/2022749/event01/index.m3u8" },
-      { title: "América TV", paisKey: "pe", paisNombre: "Perú", category: "tv", format: "auto", url: "https://prepublish.f.qaotic.net/a07/americahls-100056/playlist_720p.m3u8" },
-      { title: "Canal 26", paisKey: "ar", paisNombre: "Argentina", category: "cultura", format: "auto", url: "https://stream-gtlc.telecentro.net.ar/hls/canal26hls/main.m3u8" },
-      { title: "Telemax", paisKey: "ar", paisNombre: "Argentina", category: "tv", format: "auto", url: "https://stream-gtlc.telecentro.net.ar/hls/telemaxhls/main.m3u8" },
-      { title: "RCN Novelas", paisKey: "co", paisNombre: "Colombia", category: "novelas", format: "auto", url: "https://cdnlive.klicgo.net/rcnnovelas/live/playlist.m3u8" },
-      { title: "ToDoNovelas", paisKey: "otro", paisNombre: "Otro", category: "novelas", format: "auto", url: "https://dtsszjrztq9ti.cloudfront.net/v1/master/3722c60a815c199d9c0ef36c5b73da68a62b09d1/cc-yshah5p4v45g1/ToDoNovelas_ES.m3u8" }
+      { title: "SOL TV", paisKey: "py", paisNombre: "Paraguay", category: "tv", format: "auto", img: "", url: "https://cdn.streamhispanatv.net:3409/live/soltvlive.m3u8" },
+      { title: "El Ocho TV", paisKey: "otro", paisNombre: "Otro", category: "tv", format: "auto", img: "", url: "https://g2.mc-hor.transport.edge-access.net/a05/ngrp:elochotv-100168_all/Playlist.m3u8?sense=true" },
+      { title: "OnlyMex", paisKey: "mx", paisNombre: "México", category: "tv", format: "auto", img: "", url: "https://channel01-onlymex.akamaized.net/hls/live/2022749/event01/index.m3u8" },
+      { title: "América TV", paisKey: "pe", paisNombre: "Perú", category: "tv", format: "auto", img: "", url: "https://prepublish.f.qaotic.net/a07/americahls-100056/playlist_720p.m3u8" },
+      { title: "Canal 26", paisKey: "ar", paisNombre: "Argentina", category: "cultura", format: "auto", img: "", url: "https://stream-gtlc.telecentro.net.ar/hls/canal26hls/main.m3u8" },
+      { title: "Telemax", paisKey: "ar", paisNombre: "Argentina", category: "tv", format: "auto", img: "", url: "https://stream-gtlc.telecentro.net.ar/hls/telemaxhls/main.m3u8" },
+      { title: "RCN Novelas", paisKey: "co", paisNombre: "Colombia", category: "novelas", format: "auto", img: "", url: "https://cdnlive.klicgo.net/rcnnovelas/live/playlist.m3u8" },
+      { title: "ToDoNovelas", paisKey: "otro", paisNombre: "Otro", category: "novelas", format: "auto", img: "", url: "https://dtsszjrztq9ti.cloudfront.net/v1/master/3722c60a815c199d9c0ef36c5b73da68a62b09d1/cc-yshah5p4v45g1/ToDoNovelas_ES.m3u8" }
     ];
 
     let favoritos = cargarListaStorage(FAV_STORAGE);
@@ -705,7 +711,7 @@
     let hlsInst = null;
     let mpegtsInst = null;
     let modoReproActual = "native";
-    let estaReproduciendo = true;
+    let estaReproduciendo = false;
     let tiempoSimuladoSeg = 0;
     let timerProgresoSim = null;
 
@@ -776,6 +782,7 @@
     }
 
     function alternarPlayPausaUnificado() {
+      if (!canalActualObj || !canalActualObj.url) return;
       estaReproduciendo = !estaReproduciendo;
       actualizarBotonAzulPlay();
 
@@ -821,9 +828,11 @@
     }
 
     function normalizarItem(c) {
+      const rawLogo = String(c.img || c.logo || c.poster || "").trim();
       return {
         title: String(c.title || c.titulo || "Canal 5"),
         url: String(c.url || c.video || "").trim(),
+        img: rawLogo,
         category: c.category || c.cat || "tv",
         format: String(c.format || "auto"),
         paisKey: c.paisKey || "otro",
@@ -855,6 +864,7 @@
         return obj.payload.peliculas.map(p => ({
           title: p.titulo || p.title || "Canal",
           url: p.video || p.url || "",
+          img: p.img || p.logo || p.poster || "",
           category: p.cat || p.category || "tv",
           format: p.format || "auto",
           paisNombre: "En vivo"
@@ -872,6 +882,7 @@
         return normalizarItem({
           title: obj.payload.titulo || obj.payload.title || "Canal 5",
           url: obj.payload.video || obj.payload.url,
+          img: obj.payload.img || obj.payload.logo || obj.payload.poster || "",
           category: obj.payload.cat || obj.payload.category || "tv",
           format: obj.payload.format || "auto",
           paisNombre: "En vivo"
@@ -1015,6 +1026,8 @@
 
     function detenerReproductor() {
       detenerSimulacionProgreso();
+      estaReproduciendo = false;
+      actualizarBotonAzulPlay();
       if (hlsInst) {
         try { hlsInst.destroy(); } catch (e) {}
         hlsInst = null;
@@ -1033,6 +1046,7 @@
       videoElement.load();
       videoElement.classList.remove("active");
       iframeElement.onload = null;
+      iframeElement.src = "about:blank";
       iframeElement.src = "";
       embedCropElement.classList.remove("active");
       if (ytShieldElement) ytShieldElement.classList.remove("active");
@@ -1094,6 +1108,10 @@
 
     function crearIconoCanal(canal) {
       const iniciales = (canal.title || "TV").replace(/[^A-Za-z0-9]/g, "").slice(0, 3).toUpperCase() || "TV";
+      const logoUrl = String(canal.img || canal.logo || canal.poster || "").trim();
+      if (logoUrl) {
+        return `<div class="ch-icon"><img src="${logoUrl}" alt="${canal.title}" onerror="this.remove();this.parentElement.textContent='${iniciales}';" /></div>`;
+      }
       return `<div class="ch-icon">${iniciales}</div>`;
     }
 
@@ -1187,12 +1205,20 @@
       }, 6000);
     }
 
-    function salirPantallaCompleta() {
+    function volverYDetenerInicio() {
+      detenerReproductor();
+      canalActualObj = null;
+      document.getElementById("tvTituloCanal").textContent = "DNPlus TV";
+      if (dnSeekFill) dnSeekFill.style.width = "0%";
+      if (dnTimeText) dnTimeText.textContent = "00:00 / VIVO";
       tvFloatPickerBar.classList.remove("open");
       document.getElementById("tvOverlay").classList.remove("hidden-auto");
       document.getElementById("playerBox").classList.remove("tv-full");
+      document.body.classList.remove("is-landscape");
       if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
       else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+      renderizarCanales();
+      window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
     function llenarBarraCanalesFlotante(filtroTipo, filtroValor) {
@@ -1323,7 +1349,7 @@
       programarAutoOcultarTv();
     };
 
-    document.getElementById("tvBtnVolver").onclick = salirPantallaCompleta;
+    document.getElementById("tvBtnVolver").onclick = volverYDetenerInicio;
     document.getElementById("tvBtnCategoria").onclick = alternarBarraFlotanteCanales;
     document.getElementById("tvBtnFav").onclick = (ev) => {
       ev.stopPropagation();
