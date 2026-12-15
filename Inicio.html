@@ -1881,6 +1881,24 @@
 
     refrescarTodoConVideo();
     leerParametrosUrlIniciales();
+
+    const URL_CATALOGO_REMOTO = "https://dnplustv.github.io/animadostv.json";
+
+async function cargarCatalogoPublicoRemoto() {
+  try {
+    const res = await fetch(URL_CATALOGO_REMOTO, { cache: "no-store" });
+    if (!res.ok) return;
+    const data = await res.json();
+    const lista = Array.isArray(data) ? data : (Array.isArray(data?.items) ? data.items : []);
+    if (!lista.length) return;
+
+    lista.forEach((item) => guardarRecibido(item, true));
+    refrescarTodoConVideo();
+  } catch (e) {}
+}
+
+ cargarCatalogoPublicoRemoto();
+ setInterval(cargarCatalogoPublicoRemoto, 300000); 
   </script>
 </body>
 </html>
