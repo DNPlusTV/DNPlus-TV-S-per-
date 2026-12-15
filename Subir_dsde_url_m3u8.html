@@ -1,0 +1,1143 @@
+```html
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DNPlus Studio — Subida MKV / MP4 a M3U8</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.15/dist/hls.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap');
+
+    :root {
+      --bg-base: #070b14;
+      --bg-panel: #0e1526;
+      --bg-panel-alt: #16223b;
+      --accent-cyan: #38bdf8;
+      --accent-pink: #f0abfc;
+      --border-subtle: rgba(148, 163, 184, 0.18);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background-color: var(--bg-base);
+      color: #f8fafc;
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      overflow-x: hidden;
+    }
+
+    .dn-bg {
+      background-image:
+        radial-gradient(circle at 12% 8%, rgba(56, 189, 248, 0.12), transparent 36%),
+        radial-gradient(circle at 88% 12%, rgba(240, 171, 252, 0.11), transparent 38%),
+        linear-gradient(180deg, #070b14 0%, #060911 100%);
+    }
+
+    .dn-panel {
+      background-color: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+    }
+
+    .dn-panel-alt {
+      background-color: var(--bg-panel-alt);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+    }
+
+    .dn-input {
+      background-color: #090f1d;
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      border-radius: 12px;
+      color: #ffffff;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .dn-input:focus {
+      outline: none;
+      border-color: var(--accent-cyan);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.16);
+    }
+
+    .dn-btn-primary {
+      background: linear-gradient(135deg, #0284c7 0%, #38bdf8 55%, #c084fc 100%);
+      color: #050811;
+      font-weight: 800;
+      border-radius: 12px;
+      transition: transform 0.15s ease, filter 0.2s ease;
+    }
+
+    .dn-btn-primary:hover {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+    }
+
+    .dn-btn-secondary {
+      background-color: var(--bg-panel-alt);
+      color: #f8fafc;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 10px;
+      font-weight: 700;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .dn-btn-secondary:hover {
+      background-color: #1e2f50;
+      border-color: rgba(56, 189, 248, 0.45);
+    }
+
+    .dn-btn-pink {
+      background-color: rgba(240, 171, 252, 0.14);
+      color: var(--accent-pink);
+      border: 1px solid rgba(240, 171, 252, 0.4);
+      border-radius: 10px;
+      font-weight: 700;
+      transition: background-color 0.15s ease;
+    }
+
+    .dn-btn-pink:hover {
+      background-color: rgba(240, 171, 252, 0.24);
+    }
+
+    pre.dn-code {
+      background-color: #050811;
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      border-radius: 12px;
+      color: #cbd5e1;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.78rem;
+      line-height: 1.45;
+      overflow-x: auto;
+    }
+  </style>
+</head>
+<body class="dn-bg antialiased">
+  <!-- Barra de notificación no bloqueante (reemplaza alert/confirm) -->
+  <div id="toastBanner" class="fixed bottom-4 right-4 z-50 hidden max-w-sm rounded-xl border border-sky-400/40 bg-[#0e1526]/95 px-4 py-3 text-sm font-semibold text-white shadow-2xl backdrop-blur">
+    <div class="flex items-start gap-2.5">
+      <span id="toastIcon" class="mt-0.5 text-sky-400">●</span>
+      <span id="toastText" class="leading-snug">Listo</span>
+    </div>
+  </div>
+
+  <div class="mx-auto max-w-7xl px-3 py-4 sm:px-6 sm:py-6">
+    <!-- Encabezado principal -->
+    <header class="dn-panel mb-5 flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+      <div>
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="inline-flex items-center rounded-full border border-sky-400/35 bg-sky-400/10 px-3 py-1 text-xs font-extrabold tracking-wide text-sky-300">
+            DNPLUS STUDIO
+          </span>
+          <span class="inline-flex items-center rounded-full border border-fuchsia-300/35 bg-fuchsia-300/10 px-3 py-1 text-xs font-bold text-fuchsia-300">
+            MKV · MP4 → M3U8 / HLS
+          </span>
+        </div>
+        <h1 class="mt-2 text-xl font-black tracking-tight text-white sm:text-2xl">
+          Subida MKV / MP4 a <span class="text-sky-400">M3U8</span>
+        </h1>
+        <p class="mt-1 text-xs text-slate-400 sm:text-sm">
+          Probá URLs <code class="text-fuchsia-300">.mkv</code> / <code class="text-sky-300">.mp4</code> o archivos locales, detectá soporte nativo del navegador, generá rutas <code class="text-sky-300">.m3u8</code> y exportá para tu panel o JWPlayer.
+        </p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <span id="syncStatusBadge" class="rounded-xl border border-emerald-400/30 bg-emerald-400/10 px-3 py-2 text-xs font-bold text-emerald-300">
+          Canal DNPlus activo
+        </span>
+        <button type="button" id="btnCargarEjemploSteven" class="dn-btn-pink px-3.5 py-2 text-xs">
+          ⚡ Cargar ejemplo .MKV
+        </button>
+      </div>
+    </header>
+
+    <!-- Grid principal: Izquierda formulario + config HLS | Derecha reproductor y diagnóstico -->
+    <div class="grid grid-cols-1 gap-5 lg:grid-cols-12">
+      <!-- Columna izquierda (7 cols) -->
+      <section class="dn-panel space-y-4 p-4 sm:p-5 lg:col-span-7">
+        <div class="flex items-center justify-between border-b border-slate-700/60 pb-3">
+          <h2 class="text-base font-extrabold text-white">1. Fuente de Video &amp; Configuración HLS</h2>
+          <span class="text-xs font-semibold text-slate-400">URL remota o archivo local</span>
+        </div>
+
+        <form id="formSubidaVideo" class="space-y-4">
+          <!-- URL remota -->
+          <div>
+            <label for="inputUrlRemota" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-300">
+              URL remota (.mkv, .mp4, .m3u8 o stream)
+            </label>
+            <div class="flex flex-col gap-2 sm:flex-row">
+              <input
+                id="inputUrlRemota"
+                type="text"
+                placeholder="http://servidor:8080/series/user/pass/555996.mkv"
+                class="dn-input w-full px-3.5 py-2.5 text-sm"
+              />
+              <button type="button" id="btnProbarUrlDirecta" class="dn-btn-secondary shrink-0 px-4 py-2.5 text-xs">
+                ▶ Probar fuente
+              </button>
+            </div>
+          </div>
+
+          <!-- Archivo local -->
+          <div class="dn-panel-alt p-3.5">
+            <label for="inputArchivoLocal" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-fuchsia-300">
+              O seleccionar archivo local (.mkv, .mp4, .webm)
+            </label>
+            <input
+              id="inputArchivoLocal"
+              type="file"
+              accept=".mkv,.mp4,.webm,.mov,video/*"
+              class="block w-full cursor-pointer text-xs text-slate-300 file:mr-3 file:cursor-pointer file:rounded-lg file:border-0 file:bg-sky-400/20 file:px-3 file:py-2 file:text-xs file:font-bold file:text-sky-300 hover:file:bg-sky-400/30"
+            />
+            <p id="infoArchivoLocal" class="mt-1.5 text-xs text-slate-400">
+              Ningún archivo local seleccionado. Si elegís uno, se crea una URL de objeto local para probar y generar el registro.
+            </p>
+          </div>
+
+          <!-- Metadatos: título, categoría, logo -->
+          <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div class="sm:col-span-1">
+              <label for="inputTitulo" class="mb-1.5 block text-xs font-bold text-slate-300">Título</label>
+              <input
+                id="inputTitulo"
+                type="text"
+                placeholder="Ej: Steven Universe S01E01"
+                class="dn-input w-full px-3 py-2 text-sm"
+              />
+            </div>
+            <div class="sm:col-span-1">
+              <label for="inputCategoria" class="mb-1.5 block text-xs font-bold text-slate-300">Categoría (group-title)</label>
+              <input
+                id="inputCategoria"
+                type="text"
+                value="es | netflix | series"
+                placeholder="Ej: es | netflix | series"
+                class="dn-input w-full px-3 py-2 text-sm"
+              />
+            </div>
+            <div class="sm:col-span-1">
+              <label for="inputLogo" class="mb-1.5 block text-xs font-bold text-slate-300">Logo / Portada (opcional)</label>
+              <input
+                id="inputLogo"
+                type="text"
+                placeholder="https://.../poster.jpg"
+                class="dn-input w-full px-3 py-2 text-sm"
+              />
+            </div>
+          </div>
+
+          <!-- Configuración de salida HLS (.m3u8) -->
+          <div class="dn-panel-alt space-y-3 p-3.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs font-extrabold uppercase tracking-wider text-sky-300">
+                Plantilla / Endpoint de Salida HLS (.m3u8)
+              </span>
+              <span class="text-[11px] text-slate-400">Usá <code class="text-sky-300">{id}</code> o <code class="text-sky-300">{slug}</code></span>
+            </div>
+
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <label for="inputPlantillaM3u8" class="mb-1 block text-xs font-semibold text-slate-300">
+                  URL de salida .m3u8
+                </label>
+                <input
+                  id="inputPlantillaM3u8"
+                  type="text"
+                  value="https://stream.dnplus.local/hls/{id}/playlist.m3u8"
+                  class="dn-input w-full px-3 py-2 text-xs"
+                />
+              </div>
+              <div>
+                <label for="inputBackendEndpoint" class="mb-1 block text-xs font-semibold text-slate-300">
+                  Endpoint API Transcoder / Worker
+                </label>
+                <input
+                  id="inputBackendEndpoint"
+                  type="text"
+                  value="https://api.dnplus.local/v1/transcode/hls"
+                  class="dn-input w-full px-3 py-2 text-xs"
+                />
+              </div>
+            </div>
+
+            <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+              <span class="text-xs text-slate-400">Vista previa de URL .m3u8 generada:</span>
+              <code id="previewM3u8Url" class="truncate rounded-lg bg-[#070b14] px-2.5 py-1 text-xs font-semibold text-sky-300">
+                https://stream.dnplus.local/hls/item-01/playlist.m3u8
+              </code>
+            </div>
+          </div>
+
+          <!-- Acciones principales -->
+          <div class="flex flex-wrap gap-2.5 pt-1">
+            <button type="submit" id="btnProcesarAgregar" class="dn-btn-primary flex-1 px-4 py-3 text-xs sm:text-sm">
+              🚀 Generar M3U8 y Agregar a Lista
+            </button>
+            <button type="button" id="btnGenerarSimulacionLocal" class="dn-btn-secondary px-4 py-3 text-xs">
+              🧪 Simular .M3U8 Local (Media/Manifiesto)
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <!-- Columna derecha (5 cols): Reproductor HTML5 + HLS.js y diagnóstico de códec -->
+      <section class="dn-panel flex flex-col justify-between space-y-4 p-4 sm:p-5 lg:col-span-5">
+        <div class="space-y-3">
+          <div class="flex items-center justify-between gap-2 border-b border-slate-700/60 pb-3">
+            <h2 class="text-base font-extrabold text-white">2. Previsualización &amp; Diagnóstico</h2>
+            <span id="badgeModoRepro" class="rounded-full bg-slate-800 px-2.5 py-1 text-[11px] font-bold text-sky-300">
+              HTML5 + HLS.js
+            </span>
+          </div>
+
+          <!-- Contenedor de video -->
+          <div class="relative overflow-hidden rounded-xl border border-slate-700/70 bg-black">
+            <video
+              id="reproductorPreview"
+              controls
+              playsinline
+              webkit-playsinline
+              class="aspect-video w-full bg-black object-contain"
+            ></video>
+            <div class="pointer-events-none absolute left-2.5 top-2.5 rounded-lg bg-[#070b14]/80 px-2.5 py-1 text-[11px] font-bold text-fuchsia-300 backdrop-blur">
+              DNPlus Monitor
+            </div>
+          </div>
+
+          <!-- Título y estado de reproducción -->
+          <div class="dn-panel-alt p-3">
+            <div class="flex items-center justify-between gap-2">
+              <p id="tituloReproduciendo" class="truncate text-sm font-extrabold text-white">
+                Sin fuente cargada todavía
+              </p>
+              <span id="estadoCompatibilidad" class="shrink-0 rounded-md bg-slate-800 px-2 py-0.5 text-[11px] font-bold text-slate-300">
+                ESPERANDO
+              </span>
+            </div>
+            <p id="diagnosticoTexto" class="mt-1.5 text-xs leading-relaxed text-slate-400">
+              Cargá una URL <code class="text-fuchsia-300">.mkv</code>, <code class="text-sky-300">.mp4</code> o <code class="text-emerald-300">.m3u8</code> para verificar si el navegador reproduce directo o si necesita transcodificación/HLS en servidor o JWPlayer.
+            </p>
+          </div>
+        </div>
+
+        <!-- Botones rápidos de prueba de reproducción -->
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" id="btnReproducirM3u8Simulado" class="dn-btn-secondary px-3 py-2 text-xs">
+            ▶ Reproducir .M3U8 Blob
+          </button>
+          <button type="button" id="btnDetenerPlayer" class="dn-btn-secondary px-3 py-2 text-xs text-rose-300">
+            ⏹ Detener
+          </button>
+        </div>
+      </section>
+    </div>
+
+    <!-- Sección 3: Lista de videos procesados / listos -->
+    <section class="dn-panel mt-5 p-4 sm:p-5">
+      <div class="mb-4 flex flex-col gap-3 border-b border-slate-700/60 pb-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h2 class="text-base font-extrabold text-white">
+            3. Videos Procesados / Listos (<span id="contadorVideos" class="text-sky-400">0</span>)
+          </h2>
+          <p class="text-xs text-slate-400">
+            Copiá el enlace <code class="text-sky-300">.m3u8</code>, la línea <code class="text-fuchsia-300">#EXTM3U</code> o probalo directo con HLS.js.
+          </p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" id="btnCopiarListaM3u" class="dn-btn-secondary px-3 py-2 text-xs">
+            📋 Copiar Lista #EXTM3U
+          </button>
+          <button type="button" id="btnCopiarFilmeJson" class="dn-btn-secondary px-3 py-2 text-xs">
+            📄 Copiar Filme.json
+          </button>
+          <button type="button" id="btnDescargarFilmeJson" class="dn-btn-secondary px-3 py-2 text-xs">
+            ⬇ Descargar Filme.json
+          </button>
+          <button type="button" id="btnEnviarCanalInicio" class="dn-btn-pink px-3 py-2 text-xs">
+            📡 Sincronizar DNPlus
+          </button>
+          <button type="button" id="btnLimpiarTodo" class="dn-btn-secondary px-3 py-2 text-xs text-rose-300">
+            🗑 Limpiar
+          </button>
+        </div>
+      </div>
+
+      <div id="listaVideosContainer" class="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+        <!-- Tarjetas generadas dinámicamente -->
+      </div>
+    </section>
+
+    <!-- Sección 4: Salida técnica (Manifiesto .M3U8, Payload Backend/FFmpeg, JWPlayer y Filme.json) -->
+    <section class="dn-panel mt-5 p-4 sm:p-5">
+      <div class="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <div class="flex flex-wrap gap-2" role="tablist">
+          <button type="button" data-tab="m3u" class="tab-btn dn-btn-primary px-3.5 py-2 text-xs">
+            Lista #EXTM3U (.m3u8)
+          </button>
+          <button type="button" data-tab="manifiesto" class="tab-btn dn-btn-secondary px-3.5 py-2 text-xs">
+            Manifiesto .m3u8 Local
+          </button>
+          <button type="button" data-tab="payload" class="tab-btn dn-btn-secondary px-3.5 py-2 text-xs">
+            JSON / cURL Backend &amp; JWPlayer
+          </button>
+          <button type="button" data-tab="json" class="tab-btn dn-btn-secondary px-3.5 py-2 text-xs">
+            Catálogo Filme.json
+          </button>
+        </div>
+        <button type="button" id="btnCopiarTabActiva" class="dn-btn-secondary px-3.5 py-2 text-xs">
+          📋 Copiar pestaña activa
+        </button>
+      </div>
+
+      <pre id="salidaCodigoBox" class="dn-code min-h-[180px] p-3.5"></pre>
+    </section>
+  </div>
+
+  <script>
+    /**
+     * DNPlus Studio — Subida MKV / MP4 a M3U8
+     * Estado centralizado, detección de soporte en navegador, simulación local de manifiesto HLS,
+     * exportación a #EXTM3U / Filme.json y sincronización vía localStorage + BroadcastChannel + postMessage.
+     */
+    const STORAGE_KEY_ITEMS = "DNPLUS_STUDIO_M3U8_ITEMS_V1";
+    const STORAGE_KEY_FILME = "DNPLUS_FILME_CATALOGO";
+    const STORAGE_KEY_VIEWER = "dnplus_filme_recibidos_v1";
+    const STORAGE_KEY_BRIDGE = "dnplus_filme_envio_bridge_v1";
+    const FALLBACK_POSTER = "https://placehold.co/600x900/0e1526/38bdf8?text=DNPlus+M3U8";
+
+    const dnChannel = (typeof BroadcastChannel !== "undefined")
+      ? new BroadcastChannel("dnplus_filme_canal_v1")
+      : null;
+
+    // Referencias del DOM
+    const formSubida = document.getElementById("formSubidaVideo");
+    const inputUrlRemota = document.getElementById("inputUrlRemota");
+    const inputArchivoLocal = document.getElementById("inputArchivoLocal");
+    const infoArchivoLocal = document.getElementById("infoArchivoLocal");
+    const inputTitulo = document.getElementById("inputTitulo");
+    const inputCategoria = document.getElementById("inputCategoria");
+    const inputLogo = document.getElementById("inputLogo");
+    const inputPlantillaM3u8 = document.getElementById("inputPlantillaM3u8");
+    const inputBackendEndpoint = document.getElementById("inputBackendEndpoint");
+    const previewM3u8Url = document.getElementById("previewM3u8Url");
+
+    const reproductor = document.getElementById("reproductorPreview");
+    const tituloReproduciendo = document.getElementById("tituloReproduciendo");
+    const estadoCompatibilidad = document.getElementById("estadoCompatibilidad");
+    const diagnosticoTexto = document.getElementById("diagnosticoTexto");
+    const badgeModoRepro = document.getElementById("badgeModoRepro");
+
+    const listaVideosContainer = document.getElementById("listaVideosContainer");
+    const contadorVideos = document.getElementById("contadorVideos");
+    const salidaCodigoBox = document.getElementById("salidaCodigoBox");
+
+    const toastBanner = document.getElementById("toastBanner");
+    const toastText = document.getElementById("toastText");
+
+    // Estado de la aplicación
+    let itemsProcesados = [];
+    let archivoLocalActual = null;
+    let blobUrlLocalActual = "";
+    let hlsInstancia = null;
+    let tabActiva = "m3u";
+    let ultimoManifiestoSimulado = "";
+    let ultimoBlobManifiestoUrl = "";
+    let toastTimer = null;
+
+    /**
+     * Muestra un aviso flotante sin bloquear el hilo ni usar alert().
+     */
+    function mostrarAviso(mensaje, tipo = "info") {
+      if (!toastBanner || !toastText) return;
+      toastText.textContent = mensaje;
+      toastBanner.classList.remove("hidden");
+      toastBanner.style.borderColor = tipo === "error"
+        ? "rgba(248, 113, 113, 0.55)"
+        : tipo === "ok"
+          ? "rgba(52, 211, 153, 0.55)"
+          : "rgba(56, 189, 248, 0.45)";
+
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toastBanner.classList.add("hidden");
+      }, 3400);
+    }
+
+    /**
+     * Copia texto al portapapeles con fallback para iframes o entornos restringidos.
+     */
+    async function copiarTexto(texto, mensajeExito = "Copiado al portapapeles.") {
+      const contenido = String(texto || "");
+      if (!contenido.trim()) {
+        mostrarAviso("No hay contenido para copiar todavía.", "error");
+        return;
+      }
+
+      try {
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+          await navigator.clipboard.writeText(contenido);
+          mostrarAviso(mensajeExito, "ok");
+          return;
+        }
+      } catch (_clipboardErr) {
+        // Continúa al fallback con textarea temporal
+      }
+
+      try {
+        const aux = document.createElement("textarea");
+        aux.value = contenido;
+        aux.setAttribute("readonly", "");
+        aux.style.position = "fixed";
+        aux.style.opacity = "0";
+        document.body.appendChild(aux);
+        aux.select();
+        document.execCommand("copy");
+        document.body.removeChild(aux);
+        mostrarAviso(mensajeExito, "ok");
+      } catch (_err) {
+        mostrarAviso("No se pudo copiar automáticamente; seleccioná el texto manualmente.", "error");
+      }
+    }
+
+    /**
+     * Convierte un texto en slug seguro para IDs y rutas HLS.
+     */
+    function crearSlug(texto, fallbackId = "video-01") {
+      const limpio = String(texto || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "");
+      return limpio || fallbackId;
+    }
+
+    /**
+     * Detecta la extensión o tipo de contenedor de una URL o nombre de archivo.
+     */
+    function detectarFormatoFuente(fuente) {
+      const s = String(fuente || "").trim().toLowerCase();
+      if (!s) return "desconocido";
+      if (s.startsWith("blob:")) {
+        if (archivoLocalActual && archivoLocalActual.name) {
+          const extLocal = archivoLocalActual.name.split(".").pop().toLowerCase();
+          return extLocal || "local";
+        }
+        return "local-blob";
+      }
+      const sinQuery = s.split("?")[0].split("#")[0];
+      const match = sinQuery.match(/\.([a-z0-9]+)$/i);
+      return match ? match[1].toLowerCase() : "stream";
+    }
+
+    /**
+     * Genera la URL .m3u8 final a partir de la plantilla configurada.
+     */
+    function construirUrlM3u8(idItem, tituloItem) {
+      const plantilla = (inputPlantillaM3u8.value || "https://stream.dnplus.local/hls/{id}/playlist.m3u8").trim();
+      const slug = crearSlug(tituloItem, idItem);
+      return plantilla
+        .replace(/\{id\}/gi, encodeURIComponent(idItem))
+        .replace(/\{slug\}/gi, encodeURIComponent(slug));
+    }
+
+    /**
+     * Actualiza la vista previa de la URL .m3u8 en el formulario.
+     */
+    function actualizarPreviewM3u8() {
+      const titulo = inputTitulo.value.trim() || "Steven Universe S01E01";
+      const idEstimado = `dn-${crearSlug(titulo, "clip-01").slice(0, 24)}`;
+      previewM3u8Url.textContent = construirUrlM3u8(idEstimado, titulo);
+    }
+
+    /**
+     * Destruye cualquier instancia previa de HLS.js y limpia el reproductor.
+     */
+    function limpiarInstanciaHls() {
+      if (hlsInstancia) {
+        try {
+          hlsInstancia.destroy();
+        } catch (_e) {}
+        hlsInstancia = null;
+      }
+    }
+
+    function detenerReproductor() {
+      limpiarInstanciaHls();
+      try {
+        reproductor.pause();
+        reproductor.removeAttribute("src");
+        reproductor.load();
+      } catch (_e) {}
+      estadoCompatibilidad.textContent = "DETENIDO";
+      estadoCompatibilidad.className = "shrink-0 rounded-md bg-slate-800 px-2 py-0.5 text-[11px] font-bold text-slate-300";
+      mostrarAviso("Reproductor detenido.");
+    }
+
+    /**
+     * Evalúa soporte nativo del navegador y reproduce URLs .m3u8, .mp4, .mkv o blobs.
+     */
+    function probarEnReproductor(url, titulo = "Vista previa", forzarHls = false) {
+      const limpia = String(url || "").trim();
+      if (!limpia) {
+        mostrarAviso("Ingresá o seleccioná una URL / archivo para probar.", "error");
+        return;
+      }
+
+      limpiarInstanciaHls();
+      tituloReproduciendo.textContent = titulo;
+      const formato = detectarFormatoFuente(limpia);
+      const esHls = forzarHls || /\.m3u8(\?|#|$)/i.test(limpia);
+
+      // Diagnóstico inicial de soporte de contenedor/códec en HTML5
+      let soporteNativo = "variable";
+      if (formato === "mkv") {
+        const canMkv = reproductor.canPlayType('video/x-matroska; codecs="avc1.42E01E, mp4a.40.2"');
+        soporteNativo = canMkv ? "parcial (.mkv)" : "no-nativo (.mkv)";
+      } else if (formato === "mp4") {
+        const canMp4 = reproductor.canPlayType('video/mp4; codecs="avc1.42E01E, mp4a.40.2"');
+        soporteNativo = canMp4 ? "nativo (.mp4)" : "revisar-codec";
+      }
+
+      if (esHls && window.Hls && Hls.isSupported()) {
+        badgeModoRepro.textContent = "HLS.js activo";
+        estadoCompatibilidad.textContent = "CARGANDO HLS";
+        estadoCompatibilidad.className = "shrink-0 rounded-md bg-sky-500/20 px-2 py-0.5 text-[11px] font-bold text-sky-300";
+        diagnosticoTexto.innerHTML =
+          `Probando manifiesto HLS (<code class="text-sky-300">.m3u8</code>) mediante <b>HLS.js</b>. Si es un manifiesto simulado sin segmentos reales de video, HLS.js puede informar que no hay segmentos multimedia válidos.`;
+
+        hlsInstancia = new Hls({
+          enableWorker: true,
+          lowLatencyMode: true
+        });
+        hlsInstancia.loadSource(limpia);
+        hlsInstancia.attachMedia(reproductor);
+
+        hlsInstancia.on(Hls.Events.MANIFEST_PARSED, () => {
+          estadoCompatibilidad.textContent = "HLS LISTO";
+          estadoCompatibilidad.className = "shrink-0 rounded-md bg-emerald-500/20 px-2 py-0.5 text-[11px] font-bold text-emerald-300";
+          reproductor.play().catch(() => {});
+        });
+
+        hlsInstancia.on(Hls.Events.ERROR, (_event, data) => {
+          if (data && data.fatal) {
+            estadoCompatibilidad.textContent = "REQUIERE TRANSCODER / SEGMENTOS";
+            estadoCompatibilidad.className = "shrink-0 rounded-md bg-amber-500/20 px-2 py-0.5 text-[11px] font-bold text-amber-300";
+            diagnosticoTexto.innerHTML =
+              `HLS.js detectó error fatal (${data.details || "manifest/segmento"}). Recordá que para reproducir un <code class="text-sky-300">.m3u8</code> real se necesitan sus segmentos <code class="text-sky-300">.ts</code> o <code class="text-sky-300">.m4s</code> accesibles en el servidor.`;
+          }
+        });
+        return;
+      }
+
+      // Reproducción directa HTML5
+      badgeModoRepro.textContent = `HTML5 (${formato.toUpperCase()})`;
+      try {
+        reproductor.pause();
+        reproductor.src = limpia;
+        reproductor.load();
+      } catch (_err) {}
+
+      if (formato === "mkv") {
+        estadoCompatibilidad.textContent = "MKV → RECOMIENDA HLS / JWPLAYER";
+        estadoCompatibilidad.className = "shrink-0 rounded-md bg-fuchsia-400/20 px-2 py-0.5 text-[11px] font-bold text-fuchsia-300";
+        diagnosticoTexto.innerHTML =
+          `Contenedor <b>.MKV</b> detectado (soporte nativo HTML5: <code>${soporteNativo}</code>). Muchos navegadores no decodifican MKV con HEVC/H.265 o AC3/DTS: usá tu backend/transcoder para generar <code class="text-sky-300">.m3u8</code> o enviá la fuente a <b>JWPlayer</b>.`;
+      } else {
+        estadoCompatibilidad.textContent = "PROBANDO FUENTE";
+        estadoCompatibilidad.className = "shrink-0 rounded-md bg-sky-500/20 px-2 py-0.5 text-[11px] font-bold text-sky-300";
+        diagnosticoTexto.innerHTML =
+          `Cargando fuente <b>${formato.toUpperCase()}</b> en el reproductor HTML5 para comprobar decodificación directa.`;
+      }
+
+      reproductor.play().then(() => {
+        estadoCompatibilidad.textContent = "REPRODUCIENDO";
+        estadoCompatibilidad.className = "shrink-0 rounded-md bg-emerald-500/20 px-2 py-0.5 text-[11px] font-bold text-emerald-300";
+      }).catch(() => {
+        // El evento 'error' o el botón de play del usuario manejará el resto
+      });
+    }
+
+    reproductor.addEventListener("error", () => {
+      const err = reproductor.error;
+      const codigo = err ? err.code : 0;
+      estadoCompatibilidad.textContent = "NO SOPORTADO EN NAVEGADOR";
+      estadoCompatibilidad.className = "shrink-0 rounded-md bg-rose-500/20 px-2 py-0.5 text-[11px] font-bold text-rose-300";
+      diagnosticoTexto.innerHTML =
+        `El reproductor HTML5 devolvió error (código <b>${codigo}</b>). Esto confirma que el navegador no puede reproducir este archivo/códec directamente: generá/usá su salida <code class="text-sky-300">.m3u8</code> vía transcoder o cargalo en <b>JWPlayer</b>.`;
+    });
+
+    /**
+     * Genera un manifiesto .m3u8 de prueba descargable/copiable en memoria (Blob).
+     */
+    function generarManifiestoSimuladoLocal(itemBase = null) {
+      const titulo = itemBase?.titulo || inputTitulo.value.trim() || "DNPlus Prueba HLS";
+      const categoria = itemBase?.cat || inputCategoria.value.trim() || "es | general";
+      const fuente = itemBase?.fuenteOriginal || inputUrlRemota.value.trim() || "https://ejemplo.local/video.mkv";
+      const urlM3u8 = itemBase?.urlM3u8 || previewM3u8Url.textContent.trim();
+
+      const manifiesto = [
+        "#EXTM3U",
+        "#EXT-X-VERSION:3",
+        "#EXT-X-TARGETDURATION:6",
+        "#EXT-X-MEDIA-SEQUENCE:0",
+        `#EXT-X-DNPLUS-TITLE:${titulo}`,
+        `#EXT-X-DNPLUS-GROUP:${categoria}`,
+        `#EXT-X-DNPLUS-SOURCE:${fuente}`,
+        `#EXT-X-DNPLUS-TARGET-M3U8:${urlM3u8}`,
+        "#EXTINF:6.000,",
+        "segment_000.ts",
+        "#EXTINF:6.000,",
+        "segment_001.ts",
+        "#EXTINF:6.000,",
+        "segment_002.ts",
+        "#EXT-X-ENDLIST"
+      ].join("\n");
+
+      ultimoManifiestoSimulado = manifiesto;
+      if (ultimoBlobManifiestoUrl) {
+        try { URL.revokeObjectURL(ultimoBlobManifiestoUrl); } catch (_e) {}
+      }
+      const blob = new Blob([manifiesto], { type: "application/vnd.apple.mpegurl;charset=utf-8" });
+      ultimoBlobManifiestoUrl = URL.createObjectURL(blob);
+
+      tabActiva = "manifiesto";
+      actualizarTabsYSalida();
+      mostrarAviso("Manifiesto .m3u8 de prueba generado en memoria.", "ok");
+      return { manifiesto, blobUrl: ultimoBlobManifiestoUrl };
+    }
+
+    /**
+     * Construye una línea #EXTM3U para un ítem.
+     */
+    function formatearEntradaExtM3u(item) {
+      const logo = String(item.img || FALLBACK_POSTER).replace(/"/g, "'");
+      const grupo = String(item.cat || "General").replace(/"/g, "'");
+      const titulo = String(item.titulo || "Sin título").replace(/[\r\n]+/g, " ");
+      const urlSalida = item.urlM3u8 || item.url;
+      return `#EXTINF:-1 tvg-logo="${logo}" group-title="${grupo}",${titulo}\n${urlSalida}`;
+    }
+
+    /**
+     * Construye el texto completo de la lista #EXTM3U.
+     */
+    function construirListaExtM3uCompleta() {
+      if (!itemsProcesados.length) {
+        return "#EXTM3U\n# Agregá videos con .mkv o .mp4 para generar entradas .m3u8";
+      }
+      return ["#EXTM3U", ...itemsProcesados.map(formatearEntradaExtM3u)].join("\n");
+    }
+
+    /**
+     * Construye el catálogo compatible con Filme.json / DNPlus.
+     */
+    function construirFilmeJsonCatalogo() {
+      return itemsProcesados.map((it) => ({
+        tipo: "pelicula",
+        titulo: it.titulo,
+        cat: it.cat,
+        temporada: 1,
+        img: it.img || FALLBACK_POSTER,
+        descripcion: `Convertido/enlazado a HLS (.m3u8) desde ${it.formato.toUpperCase()}`,
+        url: it.urlM3u8,
+        url_m3u8: it.urlM3u8,
+        fuente_original: it.fuenteOriginal,
+        formato_origen: it.formato,
+        episodios: []
+      }));
+    }
+
+    /**
+     * Construye payload JSON + comando cURL para backend FFmpeg/HLS y configuración JWPlayer.
+     */
+    function construirPayloadBackendYJwPlayer() {
+      const ultimo = itemsProcesados[0] || {
+        id: "dn-steven-s01e01",
+        titulo: inputTitulo.value.trim() || "Steven Universe - S01E01",
+        cat: inputCategoria.value.trim() || "es | netflix | uncategorized - Steven Universe",
+        fuenteOriginal: inputUrlRemota.value.trim() || "http://31.43.191.125:8080/series/vip7151790513216/8ae600c643bf/555996.mkv",
+        urlM3u8: previewM3u8Url.textContent.trim(),
+        img: inputLogo.value.trim() || FALLBACK_POSTER
+      };
+
+      const endpoint = (inputBackendEndpoint.value || "https://api.dnplus.local/v1/transcode/hls").trim();
+      const bodyObj = {
+        id: ultimo.id,
+        title: ultimo.titulo,
+        groupTitle: ultimo.cat,
+        poster: ultimo.img,
+        inputUrl: ultimo.fuenteOriginal,
+        outputM3u8: ultimo.urlM3u8,
+        hlsOptions: {
+          segmentDuration: 6,
+          playlistType: "vod",
+          videoCodec: "h264",
+          audioCodec: "aac"
+        }
+      };
+
+      const jwPlayerConfig = {
+        playlist: [
+          {
+            title: ultimo.titulo,
+            image: ultimo.img,
+            sources: [
+              { file: ultimo.urlM3u8, type: "hls" },
+              { file: ultimo.fuenteOriginal }
+            ]
+          }
+        ]
+      };
+
+      return [
+        "// 1. Payload para tu backend / worker FFmpeg -> HLS (.m3u8)",
+        JSON.stringify(bodyObj, null, 2),
+        "",
+        "// 2. Ejemplo cURL hacia tu endpoint de transcodificación",
+        `curl -X POST "${endpoint}" -H "Content-Type: application/json" -d '${JSON.stringify(bodyObj)}'`,
+        "",
+        "// 3. Configuración lista para JWPlayer",
+        `jwplayer("player").setup(${JSON.stringify(jwPlayerConfig, null, 2)});`
+      ].join("\n");
+    }
+
+    /**
+     * Actualiza la pestaña activa y el área de código inferior.
+     */
+    function actualizarTabsYSalida() {
+      document.querySelectorAll(".tab-btn").forEach((btn) => {
+        const activa = btn.getAttribute("data-tab") === tabActiva;
+        btn.className = `tab-btn ${activa ? "dn-btn-primary" : "dn-btn-secondary"} px-3.5 py-2 text-xs`;
+      });
+
+      if (tabActiva === "m3u") {
+        salidaCodigoBox.textContent = construirListaExtM3uCompleta();
+      } else if (tabActiva === "manifiesto") {
+        salidaCodigoBox.textContent = ultimoManifiestoSimulado || generarManifiestoSimuladoLocal(itemsProcesados[0] || null).manifiesto;
+      } else if (tabActiva === "payload") {
+        salidaCodigoBox.textContent = construirPayloadBackendYJwPlayer();
+      } else {
+        salidaCodigoBox.textContent = JSON.stringify(construirFilmeJsonCatalogo(), null, 2);
+      }
+    }
+
+    /**
+     * Persiste los datos y notifica al ecosistema DNPlus mediante localStorage, BroadcastChannel y postMessage.
+     */
+    function persistirYSincronizar(notificarCanal = true) {
+      const catalogoJson = construirFilmeJsonCatalogo();
+      try {
+        localStorage.setItem(STORAGE_KEY_ITEMS, JSON.stringify(itemsProcesados));
+        localStorage.setItem(STORAGE_KEY_FILME, JSON.stringify(catalogoJson));
+        localStorage.setItem(STORAGE_KEY_VIEWER, JSON.stringify(catalogoJson));
+      } catch (_storageErr) {}
+
+      if (!notificarCanal) return;
+
+      const payload = {
+        type: "DNPLUS_FILME_SYNC",
+        source: "dnplus_studio_m3u8",
+        items: catalogoJson,
+        data: catalogoJson,
+        m3u8List: construirListaExtM3uCompleta(),
+        ts: Date.now()
+      };
+
+      try {
+        localStorage.setItem(STORAGE_KEY_BRIDGE, JSON.stringify(payload));
+      } catch (_e) {}
+
+      if (dnChannel) {
+        try { dnChannel.postMessage(payload); } catch (_e) {}
+      }
+
+      try {
+        if (window.parent && window.parent !== window) {
+          window.parent.postMessage(payload, "*");
+          window.parent.postMessage({ type: "DNPLUS_FILME_UPDATE", data: catalogoJson, items: catalogoJson }, "*");
+        }
+      } catch (_e) {}
+
+      try {
+        if (window.opener && !window.opener.closed) {
+          window.opener.postMessage(payload, "*");
+        }
+      } catch (_e) {}
+    }
+
+    /**
+     * Renderiza la lista de tarjetas de videos procesados.
+     */
+    function renderizarListaVideos() {
+      contadorVideos.textContent = String(itemsProcesados.length);
+      listaVideosContainer.innerHTML = "";
+
+      if (!itemsProcesados.length) {
+        listaVideosContainer.innerHTML = `
+          <div class="col-span-full rounded-xl border border-dashed border-slate-700/80 bg-[#090f1d] p-6 text-center text-xs text-slate-400">
+            Todavía no agregaste videos. Completá el formulario de arriba o tocá <strong class="text-fuchsia-300">⚡ Cargar ejemplo .MKV</strong> para probar.
+          </div>
+        `;
+        actualizarTabsYSalida();
+        return;
+      }
+
+      itemsProcesados.forEach((item, idx) => {
+        const card = document.createElement("article");
+        card.className = "dn-panel-alt flex flex-col justify-between gap-3 p-3.5";
+
+        const posterUrl = item.img || FALLBACK_POSTER;
+        const tituloEscapado = item.titulo.replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        const catEscapada = item.cat.replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        const urlM3u8Escapada = item.urlM3u8.replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        const fuenteEscapada = item.fuenteOriginal.replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+        card.innerHTML = `
+          <div class="flex gap-3">
+            <img
+              src="${posterUrl}"
+              alt="${tituloEscapado}"
+              class="h-20 w-14 shrink-0 rounded-lg border border-slate-700/70 object-cover bg-slate-900"
+              onerror="this.onerror=null;this.src='${FALLBACK_POSTER}';"
+            />
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center justify-between gap-1.5">
+                <span class="rounded bg-fuchsia-400/15 px-1.5 py-0.5 text-[10px] font-extrabold uppercase text-fuchsia-300">
+                  ${item.formato}
+                </span>
+                <span class="truncate text-[11px] font-semibold text-slate-400">${catEscapada}</span>
+              </div>
+              <h3 class="mt-1 truncate text-sm font-extrabold text-white" title="${tituloEscapado}">${tituloEscapado}</h3>
+              <p class="mt-1 truncate text-[11px] text-slate-400" title="${fuenteEscapada}">
+                Origen: <span class="text-slate-300">${fuenteEscapada}</span>
+              </p>
+              <p class="mt-0.5 truncate text-[11px] text-sky-300" title="${urlM3u8Escapada}">
+                M3U8: <span>${urlM3u8Escapada}</span>
+              </p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-1.5 pt-1 sm:grid-cols-4">
+            <button type="button" data-accion="probar" class="dn-btn-secondary px-2 py-1.5 text-[11px] text-sky-300">
+              ▶ Probar M3U8
+            </button>
+            <button type="button" data-accion="copiar-m3u8" class="dn-btn-secondary px-2 py-1.5 text-[11px]">
+              📋 URL .m3u8
+            </button>
+            <button type="button" data-accion="copiar-extm3u" class="dn-btn-secondary px-2 py-1.5 text-[11px] text-fuchsia-300">
+              #EXTM3U
+            </button>
+            <button type="button" data-accion="eliminar" class="dn-btn-secondary px-2 py-1.5 text-[11px] text-rose-300">
+              ✕ Quitar
+            </button>
+          </div>
+        `;
+
+        card.querySelector('[data-accion="probar"]').addEventListener("click", () => {
+          if (item.manifiestoBlobUrl) {
+            probarEnReproductor(item.manifiestoBlobUrl, `${item.titulo} (Manifiesto local)`, true);
+          } else {
+            probarEnReproductor(item.urlM3u8, item.titulo, true);
+          }
+        });
+
+        card.querySelector('[data-accion="copiar-m3u8"]').addEventListener("click", () => {
+          copiarTexto(item.urlM3u8, `URL .m3u8 de "${item.titulo}" copiada.`);
+        });
+
+        card.querySelector('[data-accion="copiar-extm3u"]').addEventListener("click", () => {
+          copiarTexto(formatearEntradaExtM3u(item), `Entrada #EXTM3U de "${item.titulo}" copiada.`);
+        });
+
+        card.querySelector('[data-accion="eliminar"]').addEventListener("click", () => {
+          itemsProcesados.splice(idx, 1);
+          renderizarListaVideos();
+          persistirYSincronizar(true);
+          mostrarAviso(`"${item.titulo}" eliminado de la lista.`);
+        });
+
+        listaVideosContainer.appendChild(card);
+      });
+
+      actualizarTabsYSalida();
+    }
+
+    /**
+     * Agrega un nuevo registro desde el formulario (URL remota o archivo local).
+     */
+    function agregarVideoDesdeFormulario(event) {
+      if (event) event.preventDefault();
+
+      const urlRemota = inputUrlRemota.value.trim();
+      const fuenteActiva = urlRemota || blobUrlLocalActual;
+
+      if (!fuenteActiva) {
+        mostrarAviso("Ingresá una URL (.mkv/.mp4) o seleccioná un archivo local primero.", "error");
+        return;
+      }
+
+      const nombreArchivo = archivoLocalActual?.name || "";
+      const tituloDerivado = inputTitulo.value.trim()
+        || (nombreArchivo ? nombreArchivo.replace(/\.[^.]+$/, "") : "")
+        || decodeURIComponent(fuenteActiva.split("/").pop().split("?")[0] || "Video DNPlus").replace(/\.[^.]+$/, "");
+
+      const categoria = inputCategoria.value.trim() || "es | general";
+      const logo = inputLogo.value.trim() || FALLBACK_POSTER;
+      const formato = detectarFormatoFuente(urlRemota || nombreArchivo || fuenteActiva);
+      const idUnico = `dn-${crearSlug(tituloDerivado, "clip")}-${String(itemsProcesados.length + 1).padStart(2, "0")}`;
+      const urlM3u8Generada = construirUrlM3u8(idUnico, tituloDerivado);
+
+      const nuevoItem = {
+        id: idUnico,
+        titulo: tituloDerivado,
+        cat: categoria,
+        img: logo,
+        formato,
+        fuenteOriginal: urlRemota || nombreArchivo || fuenteActiva,
+        urlM3u8: urlM3u8Generada,
+        manifiestoBlobUrl: ""
+      };
+
+      itemsProcesados.unshift(nuevoItem);
+      renderizarListaVideos();
+      persistirYSincronizar(true);
+      probarEnReproductor(fuenteActiva, `${tituloDerivado} (${formato.toUpperCase()})`, formato === "m3u8");
+      mostrarAviso(`"${tituloDerivado}" agregado con URL .m3u8 generada.`, "ok");
+    }
+
+    // Listeners de formulario y vista previa
+    formSubida.addEventListener("submit", agregarVideoDesdeFormulario);
+    inputTitulo.addEventListener("input", actualizarPreviewM3u8);
+    inputPlantillaM3u8.addEventListener("input", actualizarPreviewM3u8);
+
+    inputArchivoLocal.addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (blobUrlLocalActual) {
+        try { URL.revokeObjectURL(blobUrlLocalActual); } catch (_err) {}
+        blobUrlLocalActual = "";
+      }
+      archivoLocalActual = file || null;
+
+      if (!archivoLocalActual) {
+        infoArchivoLocal.textContent = "Ningún archivo local seleccionado.";
+        return;
+      }
+
+      blobUrlLocalActual = URL.createObjectURL(archivoLocalActual);
+      const mb = (archivoLocalActual.size / (1024 * 1024)).toFixed(2);
+      infoArchivoLocal.textContent = `Archivo listo: ${archivoLocalActual.name} (${mb} MB)`;
+      if (!inputTitulo.value.trim()) {
+        inputTitulo.value = archivoLocalActual.name.replace(/\.[^.]+$/, "");
+        actualizarPreviewM3u8();
+      }
+      probarEnReproductor(blobUrlLocalActual, archivoLocalActual.name, false);
+    });
+
+    document.getElementById("btnProbarUrlDirecta").addEventListener("click", () => {
+      const url = inputUrlRemota.value.trim();
+      const titulo = inputTitulo.value.trim() || "Fuente directa";
+      probarEnReproductor(url, titulo, /\.m3u8(\?|#|$)/i.test(url));
+    });
+
+    document.getElementById("btnGenerarSimulacionLocal").addEventListener("click", () => {
+      const sim = generarManifiestoSimuladoLocal(itemsProcesados[0] || null);
+      if (itemsProcesados.length) {
+        itemsProcesados[0].manifiestoBlobUrl = sim.blobUrl;
+      }
+      probarEnReproductor(sim.blobUrl, "Manifiesto .M3U8 Simulado (Blob)", true);
+    });
+
+    document.getElementById("btnReproducirM3u8Simulado").addEventListener("click", () => {
+      const sim = ultimoBlobManifiestoUrl
+        ? { blobUrl: ultimoBlobManifiestoUrl }
+        : generarManifiestoSimuladoLocal(itemsProcesados[0] || null);
+      probarEnReproductor(sim.blobUrl, "Manifiesto .M3U8 Local", true);
+    });
+
+    document.getElementById("btnDetenerPlayer").addEventListener("click", detenerReproductor);
+
+    document.getElementById("btnCargarEjemploSteven").addEventListener("click", () => {
+      inputUrlRemota.value = "http://31.43.191.125:8080/series/vip7151790513216/8ae600c643bf/555996.mkv";
+      inputTitulo.value = "Steven Universe - S01E01 - Brillo de Gema";
+      inputCategoria.value = "es | netflix | uncategorized - Steven Universe";
+      inputLogo.value = "https://image.tmdb.org/t/p/w600_and_h900_bestv2/pPVLRbKMogQC53BZnsSXymKRP77.jpg";
+      actualizarPreviewM3u8();
+      agregarVideoDesdeFormulario();
+    });
+
+    // Botones de exportación y sincronización
+    document.getElementById("btnCopiarListaM3u").addEventListener("click", () => {
+      copiarTexto(construirListaExtM3uCompleta(), "Lista #EXTM3U completa copiada.");
+    });
+
+    document.getElementById("btnCopiarFilmeJson").addEventListener("click", () => {
+      copiarTexto(JSON.stringify(construirFilmeJsonCatalogo(), null, 2), "Catálogo Filme.json copiado.");
+    });
+
+    document.getElementById("btnDescargarFilmeJson").addEventListener("click", () => {
+      try {
+        const jsonStr = JSON.stringify(construirFilmeJsonCatalogo(), null, 2);
+        const blob = new Blob([jsonStr], { type: "application/json;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = "Filme.json";
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        setTimeout(() => URL.revokeObjectURL(url), 1200);
+        mostrarAviso("Filme.json descargado.", "ok");
+      } catch (_e) {
+        mostrarAviso("No se pudo descargar Filme.json en este entorno.", "error");
+      }
+    });
+
+    document.getElementById("btnEnviarCanalInicio").addEventListener("click", () => {
+      persistirYSincronizar(true);
+      mostrarAviso("Catálogo sincronizado por localStorage, BroadcastChannel y postMessage.", "ok");
+    });
+
+    document.getElementById("btnLimpiarTodo").addEventListener("click", () => {
+      itemsProcesados = [];
+      detenerReproductor();
+      renderizarListaVideos();
+      persistirYSincronizar(true);
+      mostrarAviso("Lista de videos limpiada.");
+    });
+
+    // Pestañas del bloque de código
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        tabActiva = btn.getAttribute("data-tab") || "m3u";
+        actualizarTabsYSalida();
+      });
+    });
+
+    document.getElementById("btnCopiarTabActiva").addEventListener("click", () => {
+      copiarTexto(salidaCodigoBox.textContent, "Contenido de la pestaña copiado.");
+    });
+
+    // Carga inicial desde localStorage
+    (function inicializarStudio() {
+      try {
+        const guardados = JSON.parse(localStorage.getItem(STORAGE_KEY_ITEMS) || "[]");
+        if (Array.isArray(guardados) && guardados.length) {
+          itemsProcesados = guardados;
+        }
+      } catch (_e) {
+        itemsProcesados = [];
+      }
+      actualizarPreviewM3u8();
+      renderizarListaVideos();
+      persistirYSincronizar(false);
+    })();
+  </script>
+</body>
+</html>
+```
