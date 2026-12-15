@@ -1099,22 +1099,40 @@
       } catch (e) {}
     }
 
+    function combinarEpisodios(epsA = [], epsB = []) {
+      const mapa = new Map();
+      [...epsA, ...epsB].forEach((ep, idx) => {
+        const t = Number(ep.temporada) || 1;
+        const e = Number(ep.episodio) || idx + 1;
+        mapa.set(`${t}__${e}`, { ...ep, temporada: t, episodio: e });
+      });
+      return Array.from(mapa.values()).sort((a, b) => (a.temporada - b.temporada) || (a.episodio - b.episodio));
+    }
+
     function guardarRecibido(item, silenciarBroadcast = false) {
       const valido = sanitizarItemConVideo(item);
       if (!valido) return null;
       const actual = leerRecibidosGuardados();
-      const previo = actual.find((x) => x && x.titulo === valido.titulo && Number(x.temporada) === Number(valido.temporada));
-      const episodiosCombinados = valido.episodios.length
-        ? valido.episodios
-        : (previo && Array.isArray(previo.episodios) ? previo.episodios : []);
+      const tituloClave = String(valido.titulo || "").trim().toLowerCase();
+      const previo = actual.find(
+        (x) => x && String(x.titulo || "").trim().toLowerCase() === tituloClave
+      );
+      const episodiosCombinados = combinarEpisodios(
+        previo && Array.isArray(previo.episodios) ? previo.episodios : [],
+        valido.episodios
+      );
 
       const itemFinal = {
         ...previo,
         ...valido,
+        cat: valido.cat || (previo && previo.cat) || "general",
+        temporada: Number(valido.temporada) || (previo && Number(previo.temporada)) || 1,
         episodios: episodiosCombinados
       };
 
-      const filtrados = actual.filter((x) => !(x && x.titulo === itemFinal.titulo && Number(x.temporada) === Number(itemFinal.temporada)));
+      const filtrados = actual.filter(
+        (x) => !(x && String(x.titulo || "").trim().toLowerCase() === tituloClave)
+      );
       filtrados.unshift(itemFinal);
       try {
         localStorage.setItem(RECIBIDOS_VIEWER_KEY, JSON.stringify(filtrados));
@@ -1131,9 +1149,16 @@
       [...CARGA_MANUAL_TEMPORADAS, ...recibidos].forEach((rawItem) => {
         const valido = sanitizarItemConVideo(rawItem);
         if (!valido) return;
-        const clave = `${valido.titulo}__${valido.temporada}`;
+        const clave = String(valido.titulo || "").trim().toLowerCase();
         if (!mapa.has(clave)) {
           mapa.set(clave, valido);
+        } else {
+          const prev = mapa.get(clave);
+          mapa.set(clave, {
+            ...prev,
+            ...valido,
+            episodios: combinarEpisodios(prev.episodios, valido.episodios)
+          });
         }
       });
       return Array.from(mapa.values());
@@ -1530,7 +1555,8 @@
       if (!item) return;
 
       itemSeleccionado = item;
-      temporadaSeleccionada = Number(item.temporada) || 1;
+      const temps = obtenerTemporadasDeItem(item);
+      temporadaSeleccionada = temps.includes(Number(item.temporada)) ? Number(item.temporada) : temps[0];
       reproductorActivo = false;
       destroyMedia();
       salirPantallaCompleta();
@@ -1545,14 +1571,19 @@
       document.getElementById("fichaTitulo").textContent = item.titulo;
       const cantEp = item.episodios.length;
       document.getElementById("fichaSub").textContent = cantEp > 0
-        ? `Temporada ${temporadaSeleccionada} · ${cantEp} Episodios`
+        ? `${temps.length} Temp · ${cantEp} Episodios`
         : `Temporada ${temporadaSeleccionada}`;
       document.getElementById("fichaDesc").textContent = item.descripcion || "";
 
       const btnPlayMain = document.getElementById("btnPlayFicha");
       btnPlayMain.onclick = () => {
-        const primerEp = item.episodios[0];
+        const epsTemp = item.episodios.filter(
+          (ep) => (Number(ep.temporada) || Number(item.temporada) || 1) === Number(temporadaSeleccionada)
+        );
+        const primerEp = epsTemp[0] || item.episodios[0];
         if (primerEp) {
+          temporadaSeleccionada = Number(primerEp.temporada) || temporadaSeleccionada;
+          pintarSelectorTemporadas(item);
           renderizarEpisodiosSerie(item, 0);
           iniciarReproduccion(
             primerEp.url,
@@ -1637,7 +1668,7 @@
 
       cont.innerHTML = "";
       if (!filtradas.length) {
-        cont.innerHTML = `<div class="empty-state">Cargá una temporada o título desde el panel o CARGA_MANUAL_TEMPORADAS.</div>`;
+        cont.innerHTML = `<div class="empty-state">Cargá una temporada o título desde Filme.json, el panel o CARGA_MANUAL_TEMPORADAS.</div>`;
         return;
       }
 
@@ -1674,7 +1705,7 @@
       renderizarLogosHorizontales();
       if (itemSeleccionado) {
         const actualizado = obtenerCatalogoConVideo().find(
-          (x) => x.titulo === itemSeleccionado.titulo && Number(x.temporada) === Number(itemSeleccionado.temporada)
+          (x) => x.titulo.toLowerCase() === itemSeleccionado.titulo.toLowerCase()
         );
         if (actualizado) {
           itemSeleccionado = actualizado;
@@ -1689,6 +1720,9 @@
 
     function procesarMensajeEnviado(data) {
       if (!data) return;
+      if (Array.isArray(data.data) && data.data.length) {
+        data.data.forEach((it) => guardarRecibido(it, true));
+      }
       if (Array.isArray(data.items) && data.items.length) {
         data.items.forEach((it) => guardarRecibido(it, true));
       }
@@ -1856,7 +1890,7 @@
       if (!event.data) return;
       if (typeof event.data === "string") {
         const txt = event.data.trim();
-        if (txt.startsWith("{")) {
+        if (txt.startsWith("{") || txt.startsWith("[")) {
           try { procesarMensajeEnviado(JSON.parse(txt)); } catch (e) {}
         }
       } else if (typeof event.data === "object") {
@@ -1883,23 +1917,32 @@
     leerParametrosUrlIniciales();
 
     const URLS_CATALOGO_REMOTO = [
+      "./Filme.json",
+      "./Film.json",
+      "https://dnplustv.github.io/Filme.json",
+      "https://dnplustv.github.io/Film.json",
       "./animados_tv.json",
       "https://dnplustv.github.io/animados_tv.json"
     ];
 
     async function cargarCatalogoPublicoRemoto() {
+      let huboCambios = false;
       for (const url of URLS_CATALOGO_REMOTO) {
         try {
-          const res = await fetch(url, { cache: "no-store" });
+          const sep = url.includes("?") ? "&" : "?";
+          const res = await fetch(`${url}${sep}t=${Date.now()}`, { cache: "no-store" });
           if (!res.ok) continue;
           const data = await res.json();
           const lista = Array.isArray(data) ? data : (Array.isArray(data?.items) ? data.items : []);
           if (!lista.length) continue;
 
-          lista.forEach((item) => guardarRecibido(item, true));
-          refrescarTodoConVideo();
-          return;
+          lista.forEach((item) => {
+            if (guardarRecibido(item, true)) huboCambios = true;
+          });
         } catch (e) {}
+      }
+      if (huboCambios) {
+        refrescarTodoConVideo();
       }
     }
 
