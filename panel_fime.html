@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>DNPlus Panel ES/IT + Reproductor</title>
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.15/dist/hls.min.js"></script>
+  <style>
+    :root {
+      --bg: #070b14;
+      --surface: #0e1526;
+      --surface-2: #16223b;
+      --border: rgba(148, 163, 184, 0.18);
+      --text: #ffffff;
+      --muted: #94a3b8;
+      --blue: #2563eb;
+      --cyan: #38bdf8;
+      --pink-lilac: #f0abfc;
+      --ok: #22c55e;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      min-height: 100%;
+    }
+    .wrap {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 14px;
+    }
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .brand {
+      font-size: 1.05rem;
+      font-weight: 900;
+      letter-spacing: 0.3px;
+    }
+    .brand span { color: var(--cyan); }
+    .badge-lang {
+      font-size: 0.74rem;
+      font-weight: 800;
+      color: var(--pink-lilac);
+      background: rgba(240, 171, 252, 0.12);
+      border: 1px solid rgba(240, 171, 252, 0.35);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+    .player-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      margin-bottom: 14px;
+    }
+    .player-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 12px;
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--border);
+    }
+    .player-title {
+      font-size: 0.9rem;
+      font-weight: 800;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .player-meta {
+      font-size: 0.72rem;
+      font-weight: 800;
+      color: var(--cyan);
+      flex: 0 0 auto;
+    }
+    .video-box {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      max-height: 340px;
+      background: #000000;
+    }
+    .video-box video {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: contain;
+    }
+    .corner-tag {
+      position: absolute;
+      top: 8px;
+      right: 10px;
+      font-size: 0.66rem;
+      font-weight: 800;
+      color: var(--pink-lilac);
+      background: rgba(15, 10, 26, 0.75);
+      border: 1px solid rgba(240, 171, 252, 0.35);
+      padding: 2px 7px;
+      border-radius: 999px;
+      pointer-events: none;
+    }
+    .controls-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      margin-bottom: 14px;
+    }
+    .filters-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    select, input[type="search"] {
+      padding: 9px 12px;
+      border-radius: 10px;
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      font-size: 0.86rem;
+      outline: none;
+    }
+    select#selectCategoria { flex: 1 1 200px; }
+    input#buscarTitulo { width: 100%; }
+    .status-line {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 8px;
+    }
+    .grid-row {
+      display: flex;
+      gap: 10px;
+      overflow-x: auto;
+      padding: 6px 2px 10px;
+      scrollbar-width: none;
+    }
+    .grid-row::-webkit-scrollbar { display: none; }
+    .card {
+      flex: 0 0 124px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .card-thumb {
+      width: 124px;
+      height: 168px;
+      object-fit: cover;
+      background: var(--surface-2);
+      display: block;
+      cursor: pointer;
+    }
+    .card-body {
+      padding: 7px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex: 1;
+      justify-content: space-between;
+    }
+    .card-name {
+      font-size: 0.78rem;
+      font-weight: 700;
+      line-height: 1.25;
+      color: #f1f5f9;
+      cursor: pointer;
+    }
+    .card-actions {
+      display: flex;
+      gap: 4px;
+    }
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: #ffffff;
+      border-radius: 8px;
+      padding: 6px 8px;
+      font-size: 0.74rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--blue), var(--cyan));
+      border-color: transparent;
+      flex: 1;
+    }
+    .btn-ok {
+      background: rgba(34, 197, 94, 0.18);
+      border-color: rgba(34, 197, 94, 0.5);
+      color: #86efac;
+    }
+    .series-box {
+      display: none;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      margin-bottom: 14px;
+    }
+    .series-box.visible { display: block; }
+    .series-title {
+      font-size: 0.88rem;
+      font-weight: 800;
+      color: var(--cyan);
+      margin: 0 0 8px;
+    }
+    .ep-list {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+    }
+    .ep-btn {
+      flex: 0 0 auto;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: #ffffff;
+      border-radius: 9px;
+      padding: 7px 11px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .export-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+    }
+    .export-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+    .export-title {
+      font-size: 0.88rem;
+      font-weight: 800;
+    }
+    .export-btns {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    textarea {
+      width: 100%;
+      min-height: 130px;
+      background: #050811;
+      color: #cbd5e1;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.75rem;
+      resize: vertical;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top-bar">
+      <div class="brand">DNPlus <span>Panel + Reproductor</span></div>
+      <span class="badge-lang">SOLO ESPAÑOL E ITALIANO</span>
+    </div>
+
+    <section class="player-card">
+      <div class="player-head">
+        <div class="player-title" id="reproTitulo">Seleccioná un título para reproducir</div>
+        <div class="player-meta" id="reproEstado">LISTO</div>
+      </div>
+      <div class="video-box">
+        <span class="corner-tag">DNPlus filme</span>
+        <video id="videoPlayer" controls playsinline webkit-playsinline autoplay></video>
+      </div>
+    </section>
+
+    <section class="controls-panel">
+      <div class="filters-row">
+        <select id="tipoContenido">
+          <option value="vod">Películas (VOD)</option>
+          <option value="series">Series</option>
+          <option value="live">TV en Vivo</option>
+        </select>
+
+        <select id="selectCategoria">
+          <option value="">Cargando categorías...</option>
+        </select>
+      </div>
+      <input type="search" id="buscarTitulo" placeholder="Filtrar títulos de la categoría actual..." />
+      <div class="status-line" id="estadoCarga">Conectando con el servidor...</div>
+    </section>
+
+    <section class="series-box" id="cajaEpisodios">
+      <h2 class="series-title" id="tituloSerieEps">Episodios</h2>
+      <div class="ep-list" id="listaEpisodios"></div>
+    </section>
+
+    <section id="gridNetflix" class="grid-row"></section>
+
+    <section class="export-box">
+      <div class="export-head">
+        <div class="export-title">Exportar a Filme.json (<span id="contadorGuardados">0</span> guardados)</div>
+        <div class="export-btns">
+          <button type="button" class="btn btn-ok" id="btnCopiarJson">Copiar JSON</button>
+          <button type="button" class="btn btn-primary" id="btnDescargarJson">Descargar Filme.json</button>
+          <button type="button" class="btn" id="btnLimpiarJson">Limpiar</button>
+        </div>
+      </div>
+      <textarea id="salidaJson" readonly placeholder="Tocá '+ Lista' en las películas o episodios que quieras armar para tu Filme.json..."></textarea>
+    </section>
+  </div>
+
+  <script>
+    const XTREAM_HOST = "http://31.43.191.125:8080";
+    const XTREAM_USER = "vip7151790513216";
+    const XTREAM_PASS = "8ae600c643bf";
+    const FALLBACK_IMG = "https://i.imgur.com/XR4Qq5x.jpeg";
+
+    const tipoEl = document.getElementById("tipoContenido");
+    const catEl = document.getElementById("selectCategoria");
+    const buscarEl = document.getElementById("buscarTitulo");
+    const gridEl = document.getElementById("gridNetflix");
+    const estadoEl = document.getElementById("estadoCarga");
+    const videoEl = document.getElementById("videoPlayer");
+    const reproTituloEl = document.getElementById("reproTitulo");
+    const reproEstadoEl = document.getElementById("reproEstado");
+    const cajaEpsEl = document.getElementById("cajaEpisodios");
+    const tituloSerieEpsEl = document.getElementById("tituloSerieEps");
+    const listaEpsEl = document.getElementById("listaEpisodios");
+    const salidaJsonEl = document.getElementById("salidaJson");
+    const contadorGuardadosEl = document.getElementById("contadorGuardados");
+
+    let hlsInstance = null;
+    let itemsActuales = [];
+    let exportList = [];
+
+    function esCategoriaPermitida(nombreRaw) {
+      const n = String(nombreRaw || "").trim().toUpperCase();
+      if (!n) return false;
+
+      const bloqueados = /(^|[\s|\[\(\-_])(EN|ENG|USA|UK|ENGLISH|FR|FRA|FRENCH|FRANCAIS|FRANÇAIS|VOSTFR|PT|POR|BR|DE|GER|AR|RU|TR|IN|NL|PL)([\s|\]\)\-_:]|$)/i;
+      if (bloqueados.test(n)) return false;
+
+      const permitidos = /(^|[\s|\[\(\-_])(ES|ESP|SPA|SPAIN|ESPAÑA|ESPANA|LAT|LATINO|LATINA|CASTELLANO|ITALIA|ITALIANO|ITALIANA|IT|ITA)([\s|\]\)\-_:]|$)/i;
+      return permitidos.test(n);
+    }
+
+    function reproducirUrl(url, titulo, etiqueta) {
+      if (!url) {
+        reproEstadoEl.textContent = "SIN URL";
+        return;
+      }
+      if (hlsInstance) {
+        hlsInstance.destroy();
+        hlsInstance = null;
+      }
+      reproTituloEl.textContent = titulo || "Reproduciendo";
+      reproEstadoEl.textContent = etiqueta || "CARGANDO";
+
+      const esHls = /\.m3u8(\?|#|$)/i.test(url);
+      if (esHls && window.Hls && Hls.isSupported()) {
+        hlsInstance = new Hls({ enableWorker: true, lowLatencyMode: true });
+        hlsInstance.loadSource(url);
+        hlsInstance.attachMedia(videoEl);
+        hlsInstance.on(Hls.Events.MANIFEST_PARSED, () => {
+          videoEl.play().catch(() => {});
+          reproEstadoEl.textContent = "EN VIVO / HLS";
+        });
+        hlsInstance.on(Hls.Events.ERROR, (_e, data) => {
+          if (data.fatal) reproEstadoEl.textContent = "ERROR STREAM";
+        });
+      } else {
+        videoEl.src = url;
+        videoEl.play().then(() => {
+          reproEstadoEl.textContent = "REPRODUCIENDO";
+        }).catch(() => {
+          reproEstadoEl.textContent = "TOCA PLAY";
+        });
+      }
+    }
+
+    function actualizarExportBox() {
+      contadorGuardadosEl.textContent = String(exportList.length);
+      salidaJsonEl.value = exportList.length ? JSON.stringify(exportList, null, 2) : "";
+    }
+
+    function agregarAExport(itemObj) {
+      if (!itemObj || !itemObj.titulo) return;
+      const idx = exportList.findIndex(
+        (x) => x.titulo === itemObj.titulo && String(x.cat) === String(itemObj.cat)
+      );
+      if (idx >= 0) {
+        exportList[idx] = itemObj;
+      } else {
+        exportList.push(itemObj);
+      }
+      actualizarExportBox();
+    }
+
+    async function abrirSerieEpisodios(serie, catNombre) {
+      cajaEpsEl.classList.add("visible");
+      tituloSerieEpsEl.textContent = `${serie.name || "Serie"} — Cargando episodios...`;
+      listaEpsEl.innerHTML = "";
+
+      try {
+        const res = await fetch(
+          `${XTREAM_HOST}/player_api.php?username=${XTREAM_USER}&password=${XTREAM_PASS}&action=get_series_info&series_id=${encodeURIComponent(serie.series_id)}`
+        );
+        const info = await res.json();
+        const episodiosMap = info?.episodes && typeof info.episodes === "object" ? info.episodes : {};
+        const temps = Object.keys(episodiosMap).sort((a, b) => Number(a) - Number(b));
+
+        const epsNormalizados = [];
+        temps.forEach((tempKey) => {
+          const listaTemp = Array.isArray(episodiosMap[tempKey]) ? episodiosMap[tempKey] : [];
+          listaTemp.forEach((ep, idx) => {
+            const ext = ep.container_extension || "mp4";
+            epsNormalizados.push({
+              temporada: Number(tempKey) || 1,
+              episodio: Number(ep.episode_num) || idx + 1,
+              titulo: ep.title || `Episodio ${Number(ep.episode_num) || idx + 1}`,
+              img: ep.info?.movie_image || serie.cover || FALLBACK_IMG,
+              url: `${XTREAM_HOST}/series/${XTREAM_USER}/${XTREAM_PASS}/${ep.id}.${ext}`
+            });
+          });
+        });
+
+        tituloSerieEpsEl.textContent = `${serie.name || "Serie"} (${epsNormalizados.length} episodios)`;
+        if (!epsNormalizados.length) {
+          listaEpsEl.innerHTML = `<span style="color:#94a3b8;font-size:0.8rem;">No se encontraron episodios en esta serie.</span>`;
+          return;
+        }
+
+        epsNormalizados.forEach((ep) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "ep-btn";
+          btn.textContent = `T${ep.temporada}·E${ep.episodio} ${ep.titulo}`;
+          btn.onclick = () => {
+            reproducirUrl(ep.url, `${serie.name} · ${ep.titulo}`, `T${ep.temporada} E${ep.episodio}`);
+          };
+          listaEpsEl.appendChild(btn);
+        });
+
+        agregarAExport({
+          tipo: "temporada",
+          titulo: serie.name || "Serie",
+          cat: String(catNombre || "series").trim().toLowerCase(),
+          temporada: Number(temps[0]) || 1,
+          img: serie.cover || FALLBACK_IMG,
+          descripcion: serie.plot || info?.info?.plot || "",
+          url: epsNormalizados[0].url,
+          episodios: epsNormalizados
+        });
+      } catch (e) {
+        tituloSerieEpsEl.textContent = `${serie.name || "Serie"} — Error al cargar episodios`;
+      }
+    }
+
+    function pintarTarjetas() {
+      const tipo = tipoEl.value;
+      const catNombre = catEl.options[catEl.selectedIndex]?.textContent || "general";
+      const filtroTexto = buscarEl.value.trim().toLowerCase();
+
+      const visibles = itemsActuales.filter((it) => {
+        const nombre = String(it.name || "").toLowerCase();
+        return !filtroTexto || nombre.includes(filtroTexto);
+      });
+
+      gridEl.innerHTML = "";
+      if (!visibles.length) {
+        gridEl.innerHTML = `<p style="color:#94a3b8;font-size:0.84rem;">No hay títulos para mostrar.</p>`;
+        return;
+      }
+
+      visibles.forEach((it) => {
+        const titulo = it.name || "Sin título";
+        const img = it.stream_icon || it.cover || FALLBACK_IMG;
+        const ext = it.container_extension || "mp4";
+        const urlPlay = tipo === "vod"
+          ? `${XTREAM_HOST}/movie/${XTREAM_USER}/${XTREAM_PASS}/${it.stream_id}.${ext}`
+          : (tipo === "live"
+            ? `${XTREAM_HOST}/live/${XTREAM_USER}/${XTREAM_PASS}/${it.stream_id}.m3u8`
+            : "");
+
+        const card = document.createElement("div");
+        card.className = "card";
+        card.innerHTML = `
+          <img class="card-thumb" src="${img}" alt="${titulo}" loading="lazy" />
+          <div class="card-body">
+            <div class="card-name">${titulo}</div>
+            <div class="card-actions">
+              <button type="button" class="btn btn-primary btn-ver">▶ Ver</button>
+              <button type="button" class="btn btn-add">+ JSON</button>
+            </div>
+          </div>
+        `;
+
+        const accionVer = () => {
+          if (tipo === "series") {
+            abrirSerieEpisodios(it, catNombre);
+          } else {
+            reproducirUrl(urlPlay, titulo, tipo.toUpperCase());
+          }
+        };
+
+        card.querySelector(".card-thumb").onclick = accionVer;
+        card.querySelector(".card-name").onclick = accionVer;
+        card.querySelector(".btn-ver").onclick = accionVer;
+        card.querySelector(".btn-add").onclick = () => {
+          if (tipo === "series") {
+            abrirSerieEpisodios(it, catNombre);
+            return;
+          }
+          agregarAExport({
+            tipo: tipo === "live" ? "vivo" : "pelicula",
+            titulo,
+            cat: String(catNombre).trim().toLowerCase(),
+            temporada: 1,
+            img,
+            descripcion: it.plot || "",
+            url: urlPlay,
+            episodios: []
+          });
+        };
+
+        gridEl.appendChild(card);
+      });
+    }
+
+    async function cargarCategoriasXtream() {
+      const tipo = tipoEl.value;
+      const actionCat = tipo === "vod"
+        ? "get_vod_categories"
+        : (tipo === "series" ? "get_series_categories" : "get_live_categories");
+
+      catEl.innerHTML = `<option value="">Cargando...</option>`;
+      gridEl.innerHTML = "";
+      cajaEpsEl.classList.remove("visible");
+      itemsActuales = [];
+      estadoEl.textContent = "Consultando categorías ES / IT...";
+
+      try {
+        const res = await fetch(
+          `${XTREAM_HOST}/player_api.php?username=${XTREAM_USER}&password=${XTREAM_PASS}&action=${actionCat}`
+        );
+        const cats = await res.json();
+        const catsFiltradas = (Array.isArray(cats) ? cats : []).filter((c) =>
+          esCategoriaPermitida(c.category_name)
+        );
+
+        catEl.innerHTML = `<option value="">-- Elegí categoría (ES / IT) --</option>`;
+        catsFiltradas.forEach((c) => {
+          const opt = document.createElement("option");
+          opt.value = c.category_id;
+          opt.textContent = c.category_name;
+          catEl.appendChild(opt);
+        });
+
+        estadoEl.textContent = catsFiltradas.length
+          ? `${catsFiltradas.length} categorías ES/IT disponibles.`
+          : "No se encontraron categorías ES/IT en este apartado.";
+      } catch (e) {
+        catEl.innerHTML = `<option value="">Error de conexión</option>`;
+        estadoEl.textContent = "No se pudo conectar (revisá si estás en HTTPS/Mixed Content o sin red).";
+      }
+    }
+
+    async function cargarItemsPorCategoria() {
+      const tipo = tipoEl.value;
+      const catId = catEl.value;
+      cajaEpsEl.classList.remove("visible");
+      if (!catId) {
+        itemsActuales = [];
+        gridEl.innerHTML = "";
+        return;
+      }
+
+      const actionItems = tipo === "vod"
+        ? "get_vod_streams"
+        : (tipo === "series" ? "get_series" : "get_live_streams");
+
+      estadoEl.textContent = "Cargando títulos...";
+      gridEl.innerHTML = `<p style="color:#94a3b8;font-size:0.84rem;">Cargando...</p>`;
+
+      try {
+        const res = await fetch(
+          `${XTREAM_HOST}/player_api.php?username=${XTREAM_USER}&password=${XTREAM_PASS}&action=${actionItems}&category_id=${encodeURIComponent(catId)}`
+        );
+        const items = await res.json();
+        itemsActuales = Array.isArray(items) ? items : [];
+        estadoEl.textContent = `${itemsActuales.length} títulos encontrados.`;
+        pintarTarjetas();
+      } catch (e) {
+        itemsActuales = [];
+        gridEl.innerHTML = `<p style="color:#f87171;font-size:0.84rem;">Error al cargar los títulos.</p>`;
+        estadoEl.textContent = "Error al obtener el listado.";
+      }
+    }
+
+    document.getElementById("btnCopiarJson").onclick = async () => {
+      if (!salidaJsonEl.value) return;
+      try {
+        await navigator.clipboard.writeText(salidaJsonEl.value);
+        estadoEl.textContent = "JSON copiado al portapapeles.";
+      } catch (e) {
+        salidaJsonEl.select();
+        document.execCommand("copy");
+        estadoEl.textContent = "JSON seleccionado/copiado.";
+      }
+    };
+
+    document.getElementById("btnDescargarJson").onclick = () => {
+      if (!salidaJsonEl.value) return;
+      const blob = new Blob([salidaJsonEl.value], { type: "application/json;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "Filme.json";
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    };
+
+    document.getElementById("btnLimpiarJson").onclick = () => {
+      exportList = [];
+      actualizarExportBox();
+    };
+
+    tipoEl.addEventListener("change", cargarCategoriasXtream);
+    catEl.addEventListener("change", cargarItemsPorCategoria);
+    buscarEl.addEventListener("input", pintarTarjetas);
+
+    cargarCategoriasXtream();
+  </script>
+</body>
+</html>
