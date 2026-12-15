@@ -1882,23 +1882,29 @@
     refrescarTodoConVideo();
     leerParametrosUrlIniciales();
 
-    const URL_CATALOGO_REMOTO = "https://dnplustv.github.io/animadostv.json";
+    const URLS_CATALOGO_REMOTO = [
+  "./animados_tv.json",
+  "https://dnplustv.github.io/animados_tv.json"
+];
 
 async function cargarCatalogoPublicoRemoto() {
-  try {
-    const res = await fetch(URL_CATALOGO_REMOTO, { cache: "no-store" });
-    if (!res.ok) return;
-    const data = await res.json();
-    const lista = Array.isArray(data) ? data : (Array.isArray(data?.items) ? data.items : []);
-    if (!lista.length) return;
+  for (const url of URLS_CATALOGO_REMOTO) {
+    try {
+      const res = await fetch(url, { cache: "no-store" });
+      if (!res.ok) continue;
+      const data = await res.json();
+      const lista = Array.isArray(data) ? data : (Array.isArray(data?.items) ? data.items : []);
+      if (!lista.length) continue;
 
-    lista.forEach((item) => guardarRecibido(item, true));
-    refrescarTodoConVideo();
-  } catch (e) {}
+      lista.forEach((item) => guardarRecibido(item, true));
+      refrescarTodoConVideo();
+      return;
+    } catch (e) {}
+  }
 }
 
- cargarCatalogoPublicoRemoto();
- setInterval(cargarCatalogoPublicoRemoto, 300000); 
+cargarCatalogoPublicoRemoto();
+setInterval(cargarCatalogoPublicoRemoto, 300000);
   </script>
 </body>
 </html>
