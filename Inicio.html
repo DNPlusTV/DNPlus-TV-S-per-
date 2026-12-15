@@ -380,7 +380,6 @@
       overflow: hidden !important;
     }
 
-    /* Franja compacta superior al girar a horizontal para no cubrir toda la pantalla */
     .landscape-logos-overlay {
       display: none;
       position: absolute;
@@ -1006,6 +1005,7 @@
     const RECIBIDOS_VIEWER_KEY = "dnplus_filme_recibidos_v1";
     const ENVIO_BRIDGE_KEY = "dnplus_filme_envio_bridge_v1";
 
+    // Pegá acá tu JSON local directo dentro de la app si no querés subirlo a GitHub
     const CARGA_MANUAL_TEMPORADAS = [];
     const CODIGOS_A_M3U8 = {};
 
@@ -1128,7 +1128,7 @@
     function obtenerCatalogoConVideo() {
       const recibidos = leerRecibidosGuardados();
       const mapa = new Map();
-      [...recibidos, ...CARGA_MANUAL_TEMPORADAS].forEach((rawItem) => {
+      [...CARGA_MANUAL_TEMPORADAS, ...recibidos].forEach((rawItem) => {
         const valido = sanitizarItemConVideo(rawItem);
         if (!valido) return;
         const clave = `${valido.titulo}__${valido.temporada}`;
@@ -1883,28 +1883,83 @@
     leerParametrosUrlIniciales();
 
     const URLS_CATALOGO_REMOTO = [
-  "./animados_tv.json",
-  "https://dnplustv.github.io/animados_tv.json"
-];
+      "./animados_tv.json",
+      "https://dnplustv.github.io/animados_tv.json"
+    ];
 
-async function cargarCatalogoPublicoRemoto() {
-  for (const url of URLS_CATALOGO_REMOTO) {
-    try {
-      const res = await fetch(url, { cache: "no-store" });
-      if (!res.ok) continue;
-      const data = await res.json();
-      const lista = Array.isArray(data) ? data : (Array.isArray(data?.items) ? data.items : []);
-      if (!lista.length) continue;
+    async function cargarCatalogoPublicoRemoto() {
+      for (const url of URLS_CATALOGO_REMOTO) {
+        try {
+          const res = await fetch(url, { cache: "no-store" });
+          if (!res.ok) continue;
+          const data = await res.json();
+          const lista = Array.isArray(data) ? data : (Array.isArray(data?.items) ? data.items : []);
+          if (!lista.length) continue;
 
-      lista.forEach((item) => guardarRecibido(item, true));
-      refrescarTodoConVideo();
-      return;
-    } catch (e) {}
-  }
-}
+          lista.forEach((item) => guardarRecibido(item, true));
+          refrescarTodoConVideo();
+          return;
+        } catch (e) {}
+      }
+    }
 
-cargarCatalogoPublicoRemoto();
-setInterval(cargarCatalogoPublicoRemoto, 300000);
+    const XTREAM_HOST = "http://31.43.191.125:8080";
+    const XTREAM_USER = "vip7151790513216";
+    const XTREAM_PASS = "8ae600c643bf";
+
+    function esCategoriaPeliculasEsIt(nombreRaw) {
+      const n = String(nombreRaw || "").trim().toUpperCase();
+      if (!n) return false;
+      const bloqueados = /(^|[\s|\[\(\-_])(EN|ENG|USA|UK|ENGLISH|FR|FRA|FRENCH|FRANCAIS|FRANÇAIS|VOSTFR|PT|POR|BR|DE|GER|AR|RU|TR|IN|NL|PL)([\s|\]\)\-_:]|$)/i;
+      if (bloqueados.test(n)) return false;
+      const permitidos = /(^|[\s|\[\(\-_])(ES|ESP|SPA|SPAIN|ESPAÑA|ESPANA|LAT|LATINO|LATINA|CASTELLANO|ITALIA|ITALIANO|ITALIANA|IT|ITA)([\s|\]\)\-_:]|$)/i;
+      return permitidos.test(n);
+    }
+
+    async function cargarPeliculasEsItApp() {
+      try {
+        const resCats = await fetch(
+          `${XTREAM_HOST}/player_api.php?username=${XTREAM_USER}&password=${XTREAM_PASS}&action=get_vod_categories`
+        );
+        if (!resCats.ok) return;
+        const cats = await resCats.json();
+        const catsFiltradas = (Array.isArray(cats) ? cats : []).filter((c) =>
+          esCategoriaPeliculasEsIt(c.category_name)
+        );
+
+        for (const cat of catsFiltradas) {
+          const resPelis = await fetch(
+            `${XTREAM_HOST}/player_api.php?username=${XTREAM_USER}&password=${XTREAM_PASS}&action=get_vod_streams&category_id=${encodeURIComponent(cat.category_id)}`
+          );
+          if (!resPelis.ok) continue;
+          const pelis = await resPelis.json();
+          if (!Array.isArray(pelis) || !pelis.length) continue;
+
+          const catNombreLimpio = String(cat.category_name || "películas").trim().toLowerCase();
+          pelis.forEach((p) => {
+            const ext = p.container_extension || "mp4";
+            guardarRecibido(
+              {
+                tipo: "pelicula",
+                titulo: p.name || "Película",
+                cat: catNombreLimpio,
+                temporada: 1,
+                img: p.stream_icon || p.cover || "",
+                descripcion: p.plot || "",
+                url: `${XTREAM_HOST}/movie/${XTREAM_USER}/${XTREAM_PASS}/${p.stream_id}.${ext}`,
+                episodios: []
+              },
+              true
+            );
+          });
+          refrescarTodoConVideo();
+        }
+      } catch (e) {}
+    }
+
+    cargarCatalogoPublicoRemoto();
+    cargarPeliculasEsItApp();
+    setInterval(cargarCatalogoPublicoRemoto, 300000);
   </script>
 </body>
 </html>
