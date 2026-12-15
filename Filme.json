@@ -1,1 +1,22 @@
-
+[
+  {
+    "tipo": "pelicula",
+    "titulo": "Título película español 1",
+    "cat": "es | películas",
+    "temporada": 1,
+    "img": "https://i.imgur.com/XR4Qq5x.jpeg",
+    "descripcion": "Película en español",
+    "url": "",
+    "episodios": []
+  },
+  {
+    "tipo": "pelicula",
+    "titulo": "Titolo film italiano 1",
+    "cat": "it | film",
+    "temporada": 1,
+    "img": "https://i.imgur.com/XR4Qq5x.jpeg",
+    "descripcion": "Film in italiano",
+    "url": "",
+    "episodios": []
+  }
+]
