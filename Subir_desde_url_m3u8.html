@@ -1,21 +1,21 @@
+```html
 <!DOCTYPE html>
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>DNPlus Studio — Subida MKV / MP4 a M3U8</title>
+  <title>DNPlus JWPlayer MKV Studio</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.15/dist/hls.min.js"></script>
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
 
     :root {
       --bg-base: #070b14;
-      --bg-panel: #0e1526;
-      --bg-panel-alt: #16223b;
+      --bg-surface: #0e1526;
+      --bg-surface-2: #16223b;
       --accent-cyan: #38bdf8;
       --accent-pink: #f0abfc;
-      --border-subtle: rgba(148, 163, 184, 0.18);
+      --border-hairline: rgba(148, 163, 184, 0.18);
     }
 
     * {
@@ -32,54 +32,54 @@
       overflow-x: hidden;
     }
 
-    .dn-bg {
+    .dn-backdrop {
       background-image:
-        radial-gradient(circle at 12% 8%, rgba(56, 189, 248, 0.12), transparent 36%),
-        radial-gradient(circle at 88% 12%, rgba(240, 171, 252, 0.11), transparent 38%),
-        linear-gradient(180deg, #070b14 0%, #060911 100%);
+        radial-gradient(circle at 10% 6%, rgba(56, 189, 248, 0.13), transparent 36%),
+        radial-gradient(circle at 90% 10%, rgba(240, 171, 252, 0.12), transparent 38%),
+        linear-gradient(180deg, #070b14 0%, #050811 100%);
     }
 
-    .dn-panel {
-      background-color: var(--bg-panel);
-      border: 1px solid var(--border-subtle);
+    .dn-card {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
       border-radius: 16px;
     }
 
-    .dn-panel-alt {
-      background-color: var(--bg-panel-alt);
-      border: 1px solid var(--border-subtle);
+    .dn-card-alt {
+      background-color: var(--bg-surface-2);
+      border: 1px solid var(--border-hairline);
       border-radius: 12px;
     }
 
-    .dn-input {
-      background-color: #090f1d;
+    .dn-field {
+      background-color: #080d1a;
       border: 1px solid rgba(148, 163, 184, 0.24);
-      border-radius: 12px;
+      border-radius: 11px;
       color: #ffffff;
-      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+      transition: border-color 0.18s ease, box-shadow 0.18s ease;
     }
 
-    .dn-input:focus {
+    .dn-field:focus {
       outline: none;
       border-color: var(--accent-cyan);
       box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.16);
     }
 
-    .dn-btn-primary {
+    .dn-btn-cyan {
       background: linear-gradient(135deg, #0284c7 0%, #38bdf8 55%, #c084fc 100%);
       color: #050811;
       font-weight: 800;
-      border-radius: 12px;
-      transition: transform 0.15s ease, filter 0.2s ease;
+      border-radius: 11px;
+      transition: transform 0.15s ease, filter 0.18s ease;
     }
 
-    .dn-btn-primary:hover {
+    .dn-btn-cyan:hover {
       filter: brightness(1.08);
       transform: translateY(-1px);
     }
 
-    .dn-btn-secondary {
-      background-color: var(--bg-panel-alt);
+    .dn-btn-dark {
+      background-color: var(--bg-surface-2);
       color: #f8fafc;
       border: 1px solid rgba(148, 163, 184, 0.25);
       border-radius: 10px;
@@ -87,7 +87,7 @@
       transition: background-color 0.15s ease, border-color 0.15s ease;
     }
 
-    .dn-btn-secondary:hover {
+    .dn-btn-dark:hover {
       background-color: #1e2f50;
       border-color: rgba(56, 189, 248, 0.45);
     }
@@ -95,7 +95,7 @@
     .dn-btn-pink {
       background-color: rgba(240, 171, 252, 0.14);
       color: var(--accent-pink);
-      border: 1px solid rgba(240, 171, 252, 0.4);
+      border: 1px solid rgba(240, 171, 252, 0.42);
       border-radius: 10px;
       font-weight: 700;
       transition: background-color 0.15s ease;
@@ -105,1036 +105,1026 @@
       background-color: rgba(240, 171, 252, 0.24);
     }
 
-    pre.dn-code {
+    pre.dn-pre {
       background-color: #050811;
       border: 1px solid rgba(148, 163, 184, 0.18);
       border-radius: 12px;
-      color: #cbd5e1;
+      color: #e2e8f0;
       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      font-size: 0.78rem;
-      line-height: 1.45;
+      font-size: 0.77rem;
+      line-height: 1.48;
       overflow-x: auto;
     }
   </style>
 </head>
-<body class="dn-bg antialiased">
-  <!-- Barra de notificación no bloqueante (reemplaza alert/confirm) -->
-  <div id="toastBanner" class="fixed bottom-4 right-4 z-50 hidden max-w-sm rounded-xl border border-sky-400/40 bg-[#0e1526]/95 px-4 py-3 text-sm font-semibold text-white shadow-2xl backdrop-blur">
-    <div class="flex items-start gap-2.5">
-      <span id="toastIcon" class="mt-0.5 text-sky-400">●</span>
-      <span id="toastText" class="leading-snug">Listo</span>
+<body class="dn-backdrop antialiased">
+  <!-- Notificación flotante no intrusiva -->
+  <div id="toastBox" class="fixed bottom-4 right-4 z-50 hidden max-w-sm rounded-xl border border-sky-400/45 bg-[#0e1526]/95 px-4 py-3 text-xs font-semibold text-white shadow-2xl backdrop-blur">
+    <div class="flex items-center gap-2.5">
+      <span class="h-2.5 w-2.5 shrink-0 rounded-full bg-sky-400"></span>
+      <span id="toastMsg">Listo</span>
     </div>
   </div>
 
   <div class="mx-auto max-w-7xl px-3 py-4 sm:px-6 sm:py-6">
-    <!-- Encabezado principal -->
-    <header class="dn-panel mb-5 flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+    <!-- Encabezado DNPlus JWPlayer MKV Studio -->
+    <header class="dn-card mb-5 flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
       <div>
         <div class="flex flex-wrap items-center gap-2">
-          <span class="inline-flex items-center rounded-full border border-sky-400/35 bg-sky-400/10 px-3 py-1 text-xs font-extrabold tracking-wide text-sky-300">
+          <span class="rounded-full border border-sky-400/35 bg-sky-400/10 px-3 py-1 text-[11px] font-extrabold tracking-wide text-sky-300">
             DNPLUS STUDIO
           </span>
-          <span class="inline-flex items-center rounded-full border border-fuchsia-300/35 bg-fuchsia-300/10 px-3 py-1 text-xs font-bold text-fuchsia-300">
-            MKV · MP4 → M3U8 / HLS
+          <span class="rounded-full border border-fuchsia-300/35 bg-fuchsia-300/10 px-3 py-1 text-[11px] font-bold text-fuchsia-300">
+            JWPLAYER · .MKV &amp; .MP4
           </span>
         </div>
         <h1 class="mt-2 text-xl font-black tracking-tight text-white sm:text-2xl">
-          Subida MKV / MP4 a <span class="text-sky-400">M3U8</span>
+          DNPlus <span class="text-sky-400">JWPlayer</span> MKV <span class="text-fuchsia-300">Studio</span>
         </h1>
         <p class="mt-1 text-xs text-slate-400 sm:text-sm">
-          Probá URLs <code class="text-fuchsia-300">.mkv</code> / <code class="text-sky-300">.mp4</code> o archivos locales, detectá soporte nativo del navegador, generá rutas <code class="text-sky-300">.m3u8</code> y exportá para tu panel o JWPlayer.
+          Gestioná y reproducí enlaces <code class="text-fuchsia-300">.mkv</code> y <code class="text-sky-300">.mp4</code> con JWPlayer y respaldo HTML5/externo automático, sin quedarte trabado si falta licencia o SDK.
         </p>
       </div>
+
       <div class="flex flex-wrap items-center gap-2">
-        <span id="syncStatusBadge" class="rounded-xl border border-emerald-400/30 bg-emerald-400/10 px-3 py-2 text-xs font-bold text-emerald-300">
-          Canal DNPlus activo
+        <span id="badgeMotorActivo" class="rounded-xl border border-fuchsia-300/35 bg-fuchsia-300/10 px-3 py-2 text-xs font-bold text-fuchsia-300">
+          Modo: Respaldo HTML5/Externo
         </span>
-        <button type="button" id="btnCargarEjemploSteven" class="dn-btn-pink px-3.5 py-2 text-xs">
-          ⚡ Cargar ejemplo .MKV
+        <button type="button" id="btnEjemploXtream" class="dn-btn-pink px-3.5 py-2 text-xs">
+          ⚡ Cargar ejemplo Xtream .MKV
         </button>
       </div>
     </header>
 
-    <!-- Grid principal: Izquierda formulario + config HLS | Derecha reproductor y diagnóstico -->
+    <!-- Bloque 1: Licencia/Clave JWPlayer (opcional) + Carga rápida de URL .mkv / .mp4 -->
     <div class="grid grid-cols-1 gap-5 lg:grid-cols-12">
-      <!-- Columna izquierda (7 cols) -->
-      <section class="dn-panel space-y-4 p-4 sm:p-5 lg:col-span-7">
-        <div class="flex items-center justify-between border-b border-slate-700/60 pb-3">
-          <h2 class="text-base font-extrabold text-white">1. Fuente de Video &amp; Configuración HLS</h2>
-          <span class="text-xs font-semibold text-slate-400">URL remota o archivo local</span>
+      <!-- Columna izquierda (7 cols): Licencia JWPlayer + Formulario de carga rápida -->
+      <section class="dn-card space-y-4 p-4 sm:p-5 lg:col-span-7">
+        <!-- Licencia JWPlayer opcional -->
+        <div class="dn-card-alt space-y-2.5 p-3.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <label for="inputJwLicense" class="text-xs font-extrabold uppercase tracking-wider text-sky-300">
+              Clave / Licencia JWPlayer (Opcional)
+            </label>
+            <span id="estadoLicenciaBadge" class="rounded-md bg-slate-900/90 px-2 py-0.5 text-[11px] font-semibold text-slate-300">
+              Sin clave guardada (Fallback activo)
+            </span>
+          </div>
+          <div class="flex flex-col gap-2 sm:flex-row">
+            <input
+              id="inputJwLicense"
+              type="text"
+              placeholder="Pegá aquí tu JWPlayer License Key o URL de jwplayer.js (opcional)"
+              class="dn-field w-full px-3.5 py-2 text-xs sm:text-sm"
+            />
+            <button type="button" id="btnGuardarLicencia" class="dn-btn-dark shrink-0 px-3.5 py-2 text-xs text-sky-300">
+              💾 Guardar &amp; Probar SDK
+            </button>
+            <button type="button" id="btnBorrarLicencia" class="dn-btn-dark shrink-0 px-3 py-2 text-xs text-rose-300">
+              ✕ Limpiar
+            </button>
+          </div>
+          <p class="text-[11px] leading-relaxed text-slate-400">
+            Se guarda en <code class="text-slate-300">localStorage</code>. Si no ponés clave o si el script externo de JWPlayer no carga/bloquea, el estudio activa automáticamente el reproductor HTML5 + enlace externo y te permite copiar igual la configuración JSON y el código embed.
+          </p>
         </div>
 
-        <form id="formSubidaVideo" class="space-y-4">
-          <!-- URL remota -->
+        <!-- Carga rápida de URL .mkv o .mp4 -->
+        <div class="flex items-center justify-between border-b border-slate-700/60 pb-2.5">
+          <h2 class="text-base font-extrabold text-white">Carga Rápida de Video (.MKV / .MP4)</h2>
+          <span class="text-xs font-semibold text-slate-400">Cola y reproducción</span>
+        </div>
+
+        <form id="formCargaVideo" class="space-y-3.5">
           <div>
-            <label for="inputUrlRemota" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-300">
-              URL remota (.mkv, .mp4, .m3u8 o stream)
+            <label for="inputUrlVideo" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-300">
+              URL del video (.mkv o .mp4)
             </label>
             <div class="flex flex-col gap-2 sm:flex-row">
               <input
-                id="inputUrlRemota"
+                id="inputUrlVideo"
                 type="text"
-                placeholder="http://servidor:8080/series/user/pass/555996.mkv"
-                class="dn-input w-full px-3.5 py-2.5 text-sm"
+                placeholder="http://31.43.191.125:8080/series/vip7151790513216/8ae600c643bf/555996.mkv"
+                class="dn-field w-full px-3.5 py-2.5 text-xs sm:text-sm"
               />
-              <button type="button" id="btnProbarUrlDirecta" class="dn-btn-secondary shrink-0 px-4 py-2.5 text-xs">
-                ▶ Probar fuente
+              <button type="button" id="btnReproducirAhora" class="dn-btn-dark shrink-0 px-4 py-2.5 text-xs text-sky-300">
+                ▶ Reproducir ya
               </button>
             </div>
           </div>
 
-          <!-- Archivo local -->
-          <div class="dn-panel-alt p-3.5">
-            <label for="inputArchivoLocal" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-fuchsia-300">
-              O seleccionar archivo local (.mkv, .mp4, .webm)
-            </label>
-            <input
-              id="inputArchivoLocal"
-              type="file"
-              accept=".mkv,.mp4,.webm,.mov,video/*"
-              class="block w-full cursor-pointer text-xs text-slate-300 file:mr-3 file:cursor-pointer file:rounded-lg file:border-0 file:bg-sky-400/20 file:px-3 file:py-2 file:text-xs file:font-bold file:text-sky-300 hover:file:bg-sky-400/30"
-            />
-            <p id="infoArchivoLocal" class="mt-1.5 text-xs text-slate-400">
-              Ningún archivo local seleccionado. Si elegís uno, se crea una URL de objeto local para probar y generar el registro.
-            </p>
-          </div>
-
-          <!-- Metadatos: título, categoría, logo -->
-          <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <div class="sm:col-span-1">
-              <label for="inputTitulo" class="mb-1.5 block text-xs font-bold text-slate-300">Título</label>
+          <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label for="inputTituloVideo" class="mb-1.5 block text-xs font-bold text-slate-300">
+                Título del video / episodio
+              </label>
               <input
-                id="inputTitulo"
+                id="inputTituloVideo"
                 type="text"
-                placeholder="Ej: Steven Universe S01E01"
-                class="dn-input w-full px-3 py-2 text-sm"
+                placeholder="Ej: Steven Universe - S01E01"
+                class="dn-field w-full px-3 py-2 text-sm"
               />
             </div>
-            <div class="sm:col-span-1">
-              <label for="inputCategoria" class="mb-1.5 block text-xs font-bold text-slate-300">Categoría (group-title)</label>
+            <div>
+              <label for="inputTempEp" class="mb-1.5 block text-xs font-bold text-slate-300">
+                Temporada / Episodio o Categoría
+              </label>
               <input
-                id="inputCategoria"
+                id="inputTempEp"
                 type="text"
-                value="es | netflix | series"
-                placeholder="Ej: es | netflix | series"
-                class="dn-input w-full px-3 py-2 text-sm"
-              />
-            </div>
-            <div class="sm:col-span-1">
-              <label for="inputLogo" class="mb-1.5 block text-xs font-bold text-slate-300">Logo / Portada (opcional)</label>
-              <input
-                id="inputLogo"
-                type="text"
-                placeholder="https://.../poster.jpg"
-                class="dn-input w-full px-3 py-2 text-sm"
+                value="T1 · E01 | es | netflix | series"
+                placeholder="Ej: T1 · E01 o es | series"
+                class="dn-field w-full px-3 py-2 text-sm"
               />
             </div>
           </div>
 
-          <!-- Configuración de salida HLS (.m3u8) -->
-          <div class="dn-panel-alt space-y-3 p-3.5">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <span class="text-xs font-extrabold uppercase tracking-wider text-sky-300">
-                Plantilla / Endpoint de Salida HLS (.m3u8)
-              </span>
-              <span class="text-[11px] text-slate-400">Usá <code class="text-sky-300">{id}</code> o <code class="text-sky-300">{slug}</code></span>
-            </div>
-
-            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div>
-                <label for="inputPlantillaM3u8" class="mb-1 block text-xs font-semibold text-slate-300">
-                  URL de salida .m3u8
-                </label>
-                <input
-                  id="inputPlantillaM3u8"
-                  type="text"
-                  value="https://stream.dnplus.local/hls/{id}/playlist.m3u8"
-                  class="dn-input w-full px-3 py-2 text-xs"
-                />
-              </div>
-              <div>
-                <label for="inputBackendEndpoint" class="mb-1 block text-xs font-semibold text-slate-300">
-                  Endpoint API Transcoder / Worker
-                </label>
-                <input
-                  id="inputBackendEndpoint"
-                  type="text"
-                  value="https://api.dnplus.local/v1/transcode/hls"
-                  class="dn-input w-full px-3 py-2 text-xs"
-                />
-              </div>
-            </div>
-
-            <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-              <span class="text-xs text-slate-400">Vista previa de URL .m3u8 generada:</span>
-              <code id="previewM3u8Url" class="truncate rounded-lg bg-[#070b14] px-2.5 py-1 text-xs font-semibold text-sky-300">
-                https://stream.dnplus.local/hls/item-01/playlist.m3u8
-              </code>
-            </div>
-          </div>
-
-          <!-- Acciones principales -->
           <div class="flex flex-wrap gap-2.5 pt-1">
-            <button type="submit" id="btnProcesarAgregar" class="dn-btn-primary flex-1 px-4 py-3 text-xs sm:text-sm">
-              🚀 Generar M3U8 y Agregar a Lista
+            <button type="submit" id="btnAgregarCola" class="dn-btn-cyan flex-1 px-4 py-2.5 text-xs sm:text-sm">
+              ➕ Agregar a Cola y Reproducir
             </button>
-            <button type="button" id="btnGenerarSimulacionLocal" class="dn-btn-secondary px-4 py-3 text-xs">
-              🧪 Simular .M3U8 Local (Media/Manifiesto)
+            <button type="button" id="btnCopiarEmbedActual" class="dn-btn-dark px-3.5 py-2.5 text-xs text-fuchsia-300">
+              &lt;/&gt; Copiar Embed JWPlayer
+            </button>
+            <button type="button" id="btnAbrirExternoActual" class="dn-btn-dark px-3.5 py-2.5 text-xs">
+              ↗ Abrir Enlace Directo
             </button>
           </div>
         </form>
       </section>
 
-      <!-- Columna derecha (5 cols): Reproductor HTML5 + HLS.js y diagnóstico de códec -->
-      <section class="dn-panel flex flex-col justify-between space-y-4 p-4 sm:p-5 lg:col-span-5">
+      <!-- Columna derecha (5 cols): Reproductor JWPlayer + Respaldo y Diagnóstico -->
+      <section class="dn-card flex flex-col justify-between space-y-3.5 p-4 sm:p-5 lg:col-span-5">
         <div class="space-y-3">
-          <div class="flex items-center justify-between gap-2 border-b border-slate-700/60 pb-3">
-            <h2 class="text-base font-extrabold text-white">2. Previsualización &amp; Diagnóstico</h2>
-            <span id="badgeModoRepro" class="rounded-full bg-slate-800 px-2.5 py-1 text-[11px] font-bold text-sky-300">
-              HTML5 + HLS.js
+          <div class="flex items-center justify-between gap-2 border-b border-slate-700/60 pb-2.5">
+            <h2 class="text-base font-extrabold text-white">Reproductor &amp; Diagnóstico</h2>
+            <span id="badgeEstadoFuente" class="rounded-md bg-slate-800 px-2.5 py-1 text-[11px] font-bold text-slate-300">
+              LISTO
             </span>
           </div>
 
-          <!-- Contenedor de video -->
-          <div class="relative overflow-hidden rounded-xl border border-slate-700/70 bg-black">
-            <video
-              id="reproductorPreview"
-              controls
-              playsinline
-              webkit-playsinline
-              class="aspect-video w-full bg-black object-contain"
-            ></video>
-            <div class="pointer-events-none absolute left-2.5 top-2.5 rounded-lg bg-[#070b14]/80 px-2.5 py-1 text-[11px] font-bold text-fuchsia-300 backdrop-blur">
-              DNPlus Monitor
+          <!-- Área de reproducción: aloja #jwplayerContainer y #html5FallbackVideo -->
+          <div class="relative overflow-hidden rounded-xl border border-slate-700/80 bg-black">
+            <div id="jwplayerSlot" class="aspect-video w-full bg-black">
+              <div id="jwplayerContainer" class="h-full w-full"></div>
+              <video
+                id="html5FallbackVideo"
+                controls
+                playsinline
+                webkit-playsinline
+                class="hidden h-full w-full bg-black object-contain"
+              ></video>
+            </div>
+
+            <!-- Barra de respaldo visible cuando se usa fallback o .mkv no reproduce en HTML5 -->
+            <div id="fallbackActionBar" class="hidden flex-wrap items-center justify-between gap-2 border-t border-fuchsia-300/25 bg-[#120d24]/95 px-3 py-2 text-[11px]">
+              <span id="fallbackMotivoTexto" class="text-fuchsia-200">
+                Modo respaldo activo para reproducción directa o app externa.
+              </span>
+              <a
+                id="fallbackDirectLink"
+                href="#"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="rounded-lg border border-fuchsia-300/45 bg-fuchsia-400/20 px-2.5 py-1 font-extrabold text-fuchsia-200 hover:bg-fuchsia-400/30"
+              >
+                ↗ Abrir en Reproductor Externo / VLC
+              </a>
             </div>
           </div>
 
-          <!-- Título y estado de reproducción -->
-          <div class="dn-panel-alt p-3">
+          <!-- Diagnóstico claro de JWPlayer vs Respaldo -->
+          <div class="dn-card-alt p-3">
             <div class="flex items-center justify-between gap-2">
-              <p id="tituloReproduciendo" class="truncate text-sm font-extrabold text-white">
-                Sin fuente cargada todavía
+              <p id="tituloActivoPlayer" class="truncate text-sm font-extrabold text-white">
+                Ningún video cargado todavía
               </p>
-              <span id="estadoCompatibilidad" class="shrink-0 rounded-md bg-slate-800 px-2 py-0.5 text-[11px] font-bold text-slate-300">
-                ESPERANDO
+              <span id="formatoActivoBadge" class="shrink-0 rounded bg-fuchsia-400/15 px-2 py-0.5 text-[10px] font-extrabold uppercase text-fuchsia-300">
+                .MKV / .MP4
               </span>
             </div>
-            <p id="diagnosticoTexto" class="mt-1.5 text-xs leading-relaxed text-slate-400">
-              Cargá una URL <code class="text-fuchsia-300">.mkv</code>, <code class="text-sky-300">.mp4</code> o <code class="text-emerald-300">.m3u8</code> para verificar si el navegador reproduce directo o si necesita transcodificación/HLS en servidor o JWPlayer.
+            <p id="diagnosticoMotorTexto" class="mt-1.5 text-xs leading-relaxed text-slate-300">
+              Ingresá o cargá un enlace <code class="text-fuchsia-300">.mkv</code> o <code class="text-sky-300">.mp4</code>. Si JWPlayer no está disponible o no se ingresó clave, se usará automáticamente el modo respaldo HTML5/externo.
             </p>
           </div>
         </div>
 
-        <!-- Botones rápidos de prueba de reproducción -->
         <div class="grid grid-cols-2 gap-2">
-          <button type="button" id="btnReproducirM3u8Simulado" class="dn-btn-secondary px-3 py-2 text-xs">
-            ▶ Reproducir .M3U8 Blob
+          <button type="button" id="btnForzarFallback" class="dn-btn-dark px-3 py-2 text-xs text-fuchsia-300">
+            ⇄ Usar Respaldo HTML5
           </button>
-          <button type="button" id="btnDetenerPlayer" class="dn-btn-secondary px-3 py-2 text-xs text-rose-300">
+          <button type="button" id="btnDetenerTodo" class="dn-btn-dark px-3 py-2 text-xs text-rose-300">
             ⏹ Detener
           </button>
         </div>
       </section>
     </div>
 
-    <!-- Sección 3: Lista de videos procesados / listos -->
-    <section class="dn-panel mt-5 p-4 sm:p-5">
+    <!-- Cola / Lista de videos .mkv y .mp4 -->
+    <section class="dn-card mt-5 p-4 sm:p-5">
       <div class="mb-4 flex flex-col gap-3 border-b border-slate-700/60 pb-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 class="text-base font-extrabold text-white">
-            3. Videos Procesados / Listos (<span id="contadorVideos" class="text-sky-400">0</span>)
+            Cola de Videos .MKV / .MP4 (<span id="contadorCola" class="text-sky-400">0</span>)
           </h2>
           <p class="text-xs text-slate-400">
-            Copiá el enlace <code class="text-sky-300">.m3u8</code>, la línea <code class="text-fuchsia-300">#EXTM3U</code> o probalo directo con HLS.js.
+            Reproducí en JWPlayer/respaldo, copiá el enlace, copiá el embed de JWPlayer o exportá todo a <code class="text-fuchsia-300">#EXTM3U</code> y <code class="text-sky-300">Filme.json</code>.
           </p>
         </div>
+
         <div class="flex flex-wrap gap-2">
-          <button type="button" id="btnCopiarListaM3u" class="dn-btn-secondary px-3 py-2 text-xs">
-            📋 Copiar Lista #EXTM3U
+          <button type="button" id="btnExportarExtM3u" class="dn-btn-dark px-3 py-2 text-xs text-fuchsia-300">
+            📋 Copiar #EXTM3U
           </button>
-          <button type="button" id="btnCopiarFilmeJson" class="dn-btn-secondary px-3 py-2 text-xs">
+          <button type="button" id="btnExportarFilmeJson" class="dn-btn-dark px-3 py-2 text-xs text-sky-300">
             📄 Copiar Filme.json
           </button>
-          <button type="button" id="btnDescargarFilmeJson" class="dn-btn-secondary px-3 py-2 text-xs">
+          <button type="button" id="btnDescargarFilmeJson" class="dn-btn-dark px-3 py-2 text-xs">
             ⬇ Descargar Filme.json
           </button>
-          <button type="button" id="btnEnviarCanalInicio" class="dn-btn-pink px-3 py-2 text-xs">
-            📡 Sincronizar DNPlus
-          </button>
-          <button type="button" id="btnLimpiarTodo" class="dn-btn-secondary px-3 py-2 text-xs text-rose-300">
-            🗑 Limpiar
+          <button type="button" id="btnVaciarCola" class="dn-btn-dark px-3 py-2 text-xs text-rose-300">
+            🗑 Vaciar cola
           </button>
         </div>
       </div>
 
-      <div id="listaVideosContainer" class="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+      <div id="colaVideosGrid" class="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
         <!-- Tarjetas generadas dinámicamente -->
       </div>
     </section>
 
-    <!-- Sección 4: Salida técnica (Manifiesto .M3U8, Payload Backend/FFmpeg, JWPlayer y Filme.json) -->
-    <section class="dn-panel mt-5 p-4 sm:p-5">
+    <!-- Visor de configuración JWPlayer (JSON / Playlist / Embed / Exportación) -->
+    <section class="dn-card mt-5 p-4 sm:p-5">
       <div class="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <div class="flex flex-wrap gap-2" role="tablist">
-          <button type="button" data-tab="m3u" class="tab-btn dn-btn-primary px-3.5 py-2 text-xs">
-            Lista #EXTM3U (.m3u8)
+        <div class="flex flex-wrap gap-2">
+          <button type="button" data-view="jwconfig" class="view-tab dn-btn-cyan px-3.5 py-2 text-xs">
+            Configuración JWPlayer (JSON)
           </button>
-          <button type="button" data-tab="manifiesto" class="tab-btn dn-btn-secondary px-3.5 py-2 text-xs">
-            Manifiesto .m3u8 Local
+          <button type="button" data-view="jwembed" class="view-tab dn-btn-dark px-3.5 py-2 text-xs">
+            Código Embed HTML
           </button>
-          <button type="button" data-tab="payload" class="tab-btn dn-btn-secondary px-3.5 py-2 text-xs">
-            JSON / cURL Backend &amp; JWPlayer
+          <button type="button" data-view="extm3u" class="view-tab dn-btn-dark px-3.5 py-2 text-xs">
+            Playlist #EXTM3U
           </button>
-          <button type="button" data-tab="json" class="tab-btn dn-btn-secondary px-3.5 py-2 text-xs">
+          <button type="button" data-view="filmejson" class="view-tab dn-btn-dark px-3.5 py-2 text-xs">
             Catálogo Filme.json
           </button>
         </div>
-        <button type="button" id="btnCopiarTabActiva" class="dn-btn-secondary px-3.5 py-2 text-xs">
-          📋 Copiar pestaña activa
+        <button type="button" id="btnCopiarVisorActual" class="dn-btn-dark px-3.5 py-2 text-xs text-sky-300">
+          📋 Copiar configuración
         </button>
       </div>
 
-      <pre id="salidaCodigoBox" class="dn-code min-h-[180px] p-3.5"></pre>
+      <pre id="visorConfiguracionPre" class="dn-pre min-h-[190px] p-3.5"></pre>
     </section>
   </div>
 
   <script>
     /**
-     * DNPlus Studio — Subida MKV / MP4 a M3U8
-     * Estado centralizado, detección de soporte en navegador, simulación local de manifiesto HLS,
-     * exportación a #EXTM3U / Filme.json y sincronización vía localStorage + BroadcastChannel + postMessage.
+     * DNPlus JWPlayer MKV Studio
+     * Maneja licencia/SDK opcional de JWPlayer con fallback automático a reproductor HTML5 + enlace externo,
+     * cola de videos .mkv/.mp4, visor de configuración/embed JWPlayer y exportación a #EXTM3U / Filme.json.
      */
-    const STORAGE_KEY_ITEMS = "DNPLUS_STUDIO_M3U8_ITEMS_V1";
-    const STORAGE_KEY_FILME = "DNPLUS_FILME_CATALOGO";
-    const STORAGE_KEY_VIEWER = "dnplus_filme_recibidos_v1";
-    const STORAGE_KEY_BRIDGE = "dnplus_filme_envio_bridge_v1";
-    const FALLBACK_POSTER = "https://placehold.co/600x900/0e1526/38bdf8?text=DNPlus+M3U8";
+    const KEY_LICENSE = "DNPLUS_JWPLAYER_LICENSE_V1";
+    const KEY_QUEUE = "DNPLUS_JWPLAYER_QUEUE_V1";
+    const KEY_FILME_CATALOG = "DNPLUS_FILME_CATALOGO";
+    const KEY_FILME_RECEIVED = "dnplus_filme_recibidos_v1";
+    const KEY_FILME_BRIDGE = "dnplus_filme_envio_bridge_v1";
+    const DEFAULT_POSTER = "https://placehold.co/640x360/0e1526/38bdf8?text=DNPlus+MKV+Studio";
 
-    const dnChannel = (typeof BroadcastChannel !== "undefined")
+    const dnBroadcast = (typeof BroadcastChannel !== "undefined")
       ? new BroadcastChannel("dnplus_filme_canal_v1")
       : null;
 
-    // Referencias del DOM
-    const formSubida = document.getElementById("formSubidaVideo");
-    const inputUrlRemota = document.getElementById("inputUrlRemota");
-    const inputArchivoLocal = document.getElementById("inputArchivoLocal");
-    const infoArchivoLocal = document.getElementById("infoArchivoLocal");
-    const inputTitulo = document.getElementById("inputTitulo");
-    const inputCategoria = document.getElementById("inputCategoria");
-    const inputLogo = document.getElementById("inputLogo");
-    const inputPlantillaM3u8 = document.getElementById("inputPlantillaM3u8");
-    const inputBackendEndpoint = document.getElementById("inputBackendEndpoint");
-    const previewM3u8Url = document.getElementById("previewM3u8Url");
+    // Elementos del DOM
+    const inputJwLicense = document.getElementById("inputJwLicense");
+    const estadoLicenciaBadge = document.getElementById("estadoLicenciaBadge");
+    const badgeMotorActivo = document.getElementById("badgeMotorActivo");
 
-    const reproductor = document.getElementById("reproductorPreview");
-    const tituloReproduciendo = document.getElementById("tituloReproduciendo");
-    const estadoCompatibilidad = document.getElementById("estadoCompatibilidad");
-    const diagnosticoTexto = document.getElementById("diagnosticoTexto");
-    const badgeModoRepro = document.getElementById("badgeModoRepro");
+    const formCargaVideo = document.getElementById("formCargaVideo");
+    const inputUrlVideo = document.getElementById("inputUrlVideo");
+    const inputTituloVideo = document.getElementById("inputTituloVideo");
+    const inputTempEp = document.getElementById("inputTempEp");
 
-    const listaVideosContainer = document.getElementById("listaVideosContainer");
-    const contadorVideos = document.getElementById("contadorVideos");
-    const salidaCodigoBox = document.getElementById("salidaCodigoBox");
+    const jwplayerContainer = document.getElementById("jwplayerContainer");
+    const html5FallbackVideo = document.getElementById("html5FallbackVideo");
+    const fallbackActionBar = document.getElementById("fallbackActionBar");
+    const fallbackMotivoTexto = document.getElementById("fallbackMotivoTexto");
+    const fallbackDirectLink = document.getElementById("fallbackDirectLink");
 
-    const toastBanner = document.getElementById("toastBanner");
-    const toastText = document.getElementById("toastText");
+    const badgeEstadoFuente = document.getElementById("badgeEstadoFuente");
+    const tituloActivoPlayer = document.getElementById("tituloActivoPlayer");
+    const formatoActivoBadge = document.getElementById("formatoActivoBadge");
+    const diagnosticoMotorTexto = document.getElementById("diagnosticoMotorTexto");
 
-    // Estado de la aplicación
-    let itemsProcesados = [];
-    let archivoLocalActual = null;
-    let blobUrlLocalActual = "";
-    let hlsInstancia = null;
-    let tabActiva = "m3u";
-    let ultimoManifiestoSimulado = "";
-    let ultimoBlobManifiestoUrl = "";
+    const colaVideosGrid = document.getElementById("colaVideosGrid");
+    const contadorCola = document.getElementById("contadorCola");
+    const visorConfiguracionPre = document.getElementById("visorConfiguracionPre");
+
+    const toastBox = document.getElementById("toastBox");
+    const toastMsg = document.getElementById("toastMsg");
+
+    // Estado en memoria
+    let colaVideos = [];
+    let itemActual = null;
+    let vistaActiva = "jwconfig";
+    let jwSdkCargado = false;
+    let jwInstanciaActiva = null;
     let toastTimer = null;
 
     /**
-     * Muestra un aviso flotante sin bloquear el hilo ni usar alert().
+     * Notificación flotante sin alert().
      */
-    function mostrarAviso(mensaje, tipo = "info") {
-      if (!toastBanner || !toastText) return;
-      toastText.textContent = mensaje;
-      toastBanner.classList.remove("hidden");
-      toastBanner.style.borderColor = tipo === "error"
-        ? "rgba(248, 113, 113, 0.55)"
-        : tipo === "ok"
-          ? "rgba(52, 211, 153, 0.55)"
-          : "rgba(56, 189, 248, 0.45)";
-
+    function notificar(mensaje) {
+      if (!toastBox || !toastMsg) return;
+      toastMsg.textContent = mensaje;
+      toastBox.classList.remove("hidden");
       clearTimeout(toastTimer);
       toastTimer = setTimeout(() => {
-        toastBanner.classList.add("hidden");
-      }, 3400);
+        toastBox.classList.add("hidden");
+      }, 3200);
     }
 
     /**
-     * Copia texto al portapapeles con fallback para iframes o entornos restringidos.
+     * Copiado seguro con fallback execCommand para entornos embebidos.
      */
-    async function copiarTexto(texto, mensajeExito = "Copiado al portapapeles.") {
-      const contenido = String(texto || "");
-      if (!contenido.trim()) {
-        mostrarAviso("No hay contenido para copiar todavía.", "error");
+    async function copiarAlPortapapeles(texto, exitoMsg = "Copiado al portapapeles.") {
+      const valor = String(texto || "");
+      if (!valor.trim()) {
+        notificar("No hay contenido para copiar.");
         return;
       }
 
       try {
         if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
-          await navigator.clipboard.writeText(contenido);
-          mostrarAviso(mensajeExito, "ok");
+          await navigator.clipboard.writeText(valor);
+          notificar(exitoMsg);
           return;
         }
-      } catch (_clipboardErr) {
-        // Continúa al fallback con textarea temporal
-      }
-
-      try {
-        const aux = document.createElement("textarea");
-        aux.value = contenido;
-        aux.setAttribute("readonly", "");
-        aux.style.position = "fixed";
-        aux.style.opacity = "0";
-        document.body.appendChild(aux);
-        aux.select();
-        document.execCommand("copy");
-        document.body.removeChild(aux);
-        mostrarAviso(mensajeExito, "ok");
       } catch (_err) {
-        mostrarAviso("No se pudo copiar automáticamente; seleccioná el texto manualmente.", "error");
+        // Fallback abajo
       }
-    }
 
-    /**
-     * Convierte un texto en slug seguro para IDs y rutas HLS.
-     */
-    function crearSlug(texto, fallbackId = "video-01") {
-      const limpio = String(texto || "")
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "")
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, "-")
-        .replace(/^-+|-+$/g, "");
-      return limpio || fallbackId;
-    }
-
-    /**
-     * Detecta la extensión o tipo de contenedor de una URL o nombre de archivo.
-     */
-    function detectarFormatoFuente(fuente) {
-      const s = String(fuente || "").trim().toLowerCase();
-      if (!s) return "desconocido";
-      if (s.startsWith("blob:")) {
-        if (archivoLocalActual && archivoLocalActual.name) {
-          const extLocal = archivoLocalActual.name.split(".").pop().toLowerCase();
-          return extLocal || "local";
-        }
-        return "local-blob";
-      }
-      const sinQuery = s.split("?")[0].split("#")[0];
-      const match = sinQuery.match(/\.([a-z0-9]+)$/i);
-      return match ? match[1].toLowerCase() : "stream";
-    }
-
-    /**
-     * Genera la URL .m3u8 final a partir de la plantilla configurada.
-     */
-    function construirUrlM3u8(idItem, tituloItem) {
-      const plantilla = (inputPlantillaM3u8.value || "https://stream.dnplus.local/hls/{id}/playlist.m3u8").trim();
-      const slug = crearSlug(tituloItem, idItem);
-      return plantilla
-        .replace(/\{id\}/gi, encodeURIComponent(idItem))
-        .replace(/\{slug\}/gi, encodeURIComponent(slug));
-    }
-
-    /**
-     * Actualiza la vista previa de la URL .m3u8 en el formulario.
-     */
-    function actualizarPreviewM3u8() {
-      const titulo = inputTitulo.value.trim() || "Steven Universe S01E01";
-      const idEstimado = `dn-${crearSlug(titulo, "clip-01").slice(0, 24)}`;
-      previewM3u8Url.textContent = construirUrlM3u8(idEstimado, titulo);
-    }
-
-    /**
-     * Destruye cualquier instancia previa de HLS.js y limpia el reproductor.
-     */
-    function limpiarInstanciaHls() {
-      if (hlsInstancia) {
-        try {
-          hlsInstancia.destroy();
-        } catch (_e) {}
-        hlsInstancia = null;
-      }
-    }
-
-    function detenerReproductor() {
-      limpiarInstanciaHls();
       try {
-        reproductor.pause();
-        reproductor.removeAttribute("src");
-        reproductor.load();
-      } catch (_e) {}
-      estadoCompatibilidad.textContent = "DETENIDO";
-      estadoCompatibilidad.className = "shrink-0 rounded-md bg-slate-800 px-2 py-0.5 text-[11px] font-bold text-slate-300";
-      mostrarAviso("Reproductor detenido.");
+        const temp = document.createElement("textarea");
+        temp.value = valor;
+        temp.setAttribute("readonly", "");
+        temp.style.position = "fixed";
+        temp.style.opacity = "0";
+        document.body.appendChild(temp);
+        temp.select();
+        document.execCommand("copy");
+        document.body.removeChild(temp);
+        notificar(exitoMsg);
+      } catch (_err2) {
+        notificar("No se pudo copiar automáticamente; seleccioná el texto.");
+      }
     }
 
     /**
-     * Evalúa soporte nativo del navegador y reproduce URLs .m3u8, .mp4, .mkv o blobs.
+     * Escapa caracteres HTML para evitar inyección en plantillas.
      */
-    function probarEnReproductor(url, titulo = "Vista previa", forzarHls = false) {
-      const limpia = String(url || "").trim();
-      if (!limpia) {
-        mostrarAviso("Ingresá o seleccioná una URL / archivo para probar.", "error");
-        return;
-      }
-
-      limpiarInstanciaHls();
-      tituloReproduciendo.textContent = titulo;
-      const formato = detectarFormatoFuente(limpia);
-      const esHls = forzarHls || /\.m3u8(\?|#|$)/i.test(limpia);
-
-      // Diagnóstico inicial de soporte de contenedor/códec en HTML5
-      let soporteNativo = "variable";
-      if (formato === "mkv") {
-        const canMkv = reproductor.canPlayType('video/x-matroska; codecs="avc1.42E01E, mp4a.40.2"');
-        soporteNativo = canMkv ? "parcial (.mkv)" : "no-nativo (.mkv)";
-      } else if (formato === "mp4") {
-        const canMp4 = reproductor.canPlayType('video/mp4; codecs="avc1.42E01E, mp4a.40.2"');
-        soporteNativo = canMp4 ? "nativo (.mp4)" : "revisar-codec";
-      }
-
-      if (esHls && window.Hls && Hls.isSupported()) {
-        badgeModoRepro.textContent = "HLS.js activo";
-        estadoCompatibilidad.textContent = "CARGANDO HLS";
-        estadoCompatibilidad.className = "shrink-0 rounded-md bg-sky-500/20 px-2 py-0.5 text-[11px] font-bold text-sky-300";
-        diagnosticoTexto.innerHTML =
-          `Probando manifiesto HLS (<code class="text-sky-300">.m3u8</code>) mediante <b>HLS.js</b>. Si es un manifiesto simulado sin segmentos reales de video, HLS.js puede informar que no hay segmentos multimedia válidos.`;
-
-        hlsInstancia = new Hls({
-          enableWorker: true,
-          lowLatencyMode: true
-        });
-        hlsInstancia.loadSource(limpia);
-        hlsInstancia.attachMedia(reproductor);
-
-        hlsInstancia.on(Hls.Events.MANIFEST_PARSED, () => {
-          estadoCompatibilidad.textContent = "HLS LISTO";
-          estadoCompatibilidad.className = "shrink-0 rounded-md bg-emerald-500/20 px-2 py-0.5 text-[11px] font-bold text-emerald-300";
-          reproductor.play().catch(() => {});
-        });
-
-        hlsInstancia.on(Hls.Events.ERROR, (_event, data) => {
-          if (data && data.fatal) {
-            estadoCompatibilidad.textContent = "REQUIERE TRANSCODER / SEGMENTOS";
-            estadoCompatibilidad.className = "shrink-0 rounded-md bg-amber-500/20 px-2 py-0.5 text-[11px] font-bold text-amber-300";
-            diagnosticoTexto.innerHTML =
-              `HLS.js detectó error fatal (${data.details || "manifest/segmento"}). Recordá que para reproducir un <code class="text-sky-300">.m3u8</code> real se necesitan sus segmentos <code class="text-sky-300">.ts</code> o <code class="text-sky-300">.m4s</code> accesibles en el servidor.`;
-          }
-        });
-        return;
-      }
-
-      // Reproducción directa HTML5
-      badgeModoRepro.textContent = `HTML5 (${formato.toUpperCase()})`;
-      try {
-        reproductor.pause();
-        reproductor.src = limpia;
-        reproductor.load();
-      } catch (_err) {}
-
-      if (formato === "mkv") {
-        estadoCompatibilidad.textContent = "MKV → RECOMIENDA HLS / JWPLAYER";
-        estadoCompatibilidad.className = "shrink-0 rounded-md bg-fuchsia-400/20 px-2 py-0.5 text-[11px] font-bold text-fuchsia-300";
-        diagnosticoTexto.innerHTML =
-          `Contenedor <b>.MKV</b> detectado (soporte nativo HTML5: <code>${soporteNativo}</code>). Muchos navegadores no decodifican MKV con HEVC/H.265 o AC3/DTS: usá tu backend/transcoder para generar <code class="text-sky-300">.m3u8</code> o enviá la fuente a <b>JWPlayer</b>.`;
-      } else {
-        estadoCompatibilidad.textContent = "PROBANDO FUENTE";
-        estadoCompatibilidad.className = "shrink-0 rounded-md bg-sky-500/20 px-2 py-0.5 text-[11px] font-bold text-sky-300";
-        diagnosticoTexto.innerHTML =
-          `Cargando fuente <b>${formato.toUpperCase()}</b> en el reproductor HTML5 para comprobar decodificación directa.`;
-      }
-
-      reproductor.play().then(() => {
-        estadoCompatibilidad.textContent = "REPRODUCIENDO";
-        estadoCompatibilidad.className = "shrink-0 rounded-md bg-emerald-500/20 px-2 py-0.5 text-[11px] font-bold text-emerald-300";
-      }).catch(() => {
-        // El evento 'error' o el botón de play del usuario manejará el resto
-      });
+    function escaparHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
     }
 
-    reproductor.addEventListener("error", () => {
-      const err = reproductor.error;
-      const codigo = err ? err.code : 0;
-      estadoCompatibilidad.textContent = "NO SOPORTADO EN NAVEGADOR";
-      estadoCompatibilidad.className = "shrink-0 rounded-md bg-rose-500/20 px-2 py-0.5 text-[11px] font-bold text-rose-300";
-      diagnosticoTexto.innerHTML =
-        `El reproductor HTML5 devolvió error (código <b>${codigo}</b>). Esto confirma que el navegador no puede reproducir este archivo/códec directamente: generá/usá su salida <code class="text-sky-300">.m3u8</code> vía transcoder o cargalo en <b>JWPlayer</b>.`;
-    });
+    /**
+     * Detecta la extensión o tipo de contenedor de la URL.
+     */
+    function detectarExtension(url) {
+      const limpia = String(url || "").trim().toLowerCase().split("?")[0].split("#")[0];
+      const match = limpia.match(/\.([a-z0-9]+)$/i);
+      return match ? `.${match[1].toLowerCase()}` : "stream";
+    }
 
     /**
-     * Genera un manifiesto .m3u8 de prueba descargable/copiable en memoria (Blob).
+     * Obtiene el ítem activo o un borrador desde los campos actuales.
      */
-    function generarManifiestoSimuladoLocal(itemBase = null) {
-      const titulo = itemBase?.titulo || inputTitulo.value.trim() || "DNPlus Prueba HLS";
-      const categoria = itemBase?.cat || inputCategoria.value.trim() || "es | general";
-      const fuente = itemBase?.fuenteOriginal || inputUrlRemota.value.trim() || "https://ejemplo.local/video.mkv";
-      const urlM3u8 = itemBase?.urlM3u8 || previewM3u8Url.textContent.trim();
+    function obtenerItemParaConfiguracion(itemOverride = null) {
+      if (itemOverride) return itemOverride;
+      if (itemActual) return itemActual;
 
-      const manifiesto = [
-        "#EXTM3U",
-        "#EXT-X-VERSION:3",
-        "#EXT-X-TARGETDURATION:6",
-        "#EXT-X-MEDIA-SEQUENCE:0",
-        `#EXT-X-DNPLUS-TITLE:${titulo}`,
-        `#EXT-X-DNPLUS-GROUP:${categoria}`,
-        `#EXT-X-DNPLUS-SOURCE:${fuente}`,
-        `#EXT-X-DNPLUS-TARGET-M3U8:${urlM3u8}`,
-        "#EXTINF:6.000,",
-        "segment_000.ts",
-        "#EXTINF:6.000,",
-        "segment_001.ts",
-        "#EXTINF:6.000,",
-        "segment_002.ts",
-        "#EXT-X-ENDLIST"
+      const url = inputUrlVideo.value.trim() || "http://31.43.191.125:8080/series/vip7151790513216/8ae600c643bf/555996.mkv";
+      const titulo = inputTituloVideo.value.trim() || "Steven Universe - S01E01";
+      const meta = inputTempEp.value.trim() || "T1 · E01 | es | netflix | series";
+      return {
+        id: "vid-preview",
+        titulo,
+        meta,
+        url,
+        ext: detectarExtension(url),
+        img: DEFAULT_POSTER
+      };
+    }
+
+    /**
+     * Construye la configuración JSON oficial de JWPlayer para el video o cola actual.
+     */
+    function construirConfiguracionJWPlayer(itemOverride = null) {
+      const clave = (inputJwLicense.value || "").trim();
+      const baseItem = obtenerItemParaConfiguracion(itemOverride);
+      const fuenteCola = colaVideos.length ? colaVideos : [baseItem];
+
+      return {
+        key: clave || "SIN_CLAVE_MODO_FALLBACK",
+        playlist: fuenteCola.map((it) => ({
+          title: it.titulo,
+          description: it.meta || "DNPlus MKV/MP4",
+          image: it.img || DEFAULT_POSTER,
+          sources: [
+            {
+              file: it.url
+            }
+          ]
+        })),
+        autostart: false,
+        controls: true,
+        displaytitle: true,
+        width: "100%",
+        aspectratio: "16:9"
+      };
+    }
+
+    /**
+     * Construye un bloque HTML embed listo para pegar en otra web con JWPlayer + respaldo HTML5.
+     */
+    function construirCodigoEmbed(itemOverride = null) {
+      const it = obtenerItemParaConfiguracion(itemOverride);
+      const clave = (inputJwLicense.value || "").trim() || "TU_CLAVE_JWPLAYER";
+      const configJson = JSON.stringify({
+        key: clave,
+        title: it.titulo,
+        file: it.url,
+        image: it.img || DEFAULT_POSTER,
+        width: "100%",
+        aspectratio: "16:9"
+      }, null, 2);
+
+      return [
+        "<!-- DNPlus JWPlayer Embed -->",
+        '<div id="dnplus-jw-player"></div>',
+        `<script src="https://cdn.jwplayer.com/libraries/${escaparHtml(clave === "TU_CLAVE_JWPLAYER" ? "LIBRARY_ID" : "PLAYER_LIB")}.js"></` + "script>",
+        "<script>",
+        `  if (typeof jwplayer === "function") {`,
+        `    jwplayer("dnplus-jw-player").setup(${configJson});`,
+        "  }",
+        "</" + "script>"
       ].join("\n");
+    }
 
-      ultimoManifiestoSimulado = manifiesto;
-      if (ultimoBlobManifiestoUrl) {
-        try { URL.revokeObjectURL(ultimoBlobManifiestoUrl); } catch (_e) {}
+    /**
+     * Construye lista #EXTM3U a partir de la cola actual.
+     */
+    function construirExtM3u() {
+      if (!colaVideos.length) {
+        return "#EXTM3U\n# Agregá videos .mkv o .mp4 a la cola para exportar #EXTM3U";
       }
-      const blob = new Blob([manifiesto], { type: "application/vnd.apple.mpegurl;charset=utf-8" });
-      ultimoBlobManifiestoUrl = URL.createObjectURL(blob);
-
-      tabActiva = "manifiesto";
-      actualizarTabsYSalida();
-      mostrarAviso("Manifiesto .m3u8 de prueba generado en memoria.", "ok");
-      return { manifiesto, blobUrl: ultimoBlobManifiestoUrl };
+      const lineas = ["#EXTM3U"];
+      colaVideos.forEach((it) => {
+        const grupo = (it.meta || "DNPlus Series").replace(/"/g, "'");
+        const logo = it.img || DEFAULT_POSTER;
+        lineas.push(`#EXTINF:-1 tvg-logo="${logo}" group-title="${grupo}",${it.titulo}`);
+        lineas.push(it.url);
+      });
+      return lineas.join("\n");
     }
 
     /**
-     * Construye una línea #EXTM3U para un ítem.
+     * Construye catálogo Filme.json compatible con DNPlus.
      */
-    function formatearEntradaExtM3u(item) {
-      const logo = String(item.img || FALLBACK_POSTER).replace(/"/g, "'");
-      const grupo = String(item.cat || "General").replace(/"/g, "'");
-      const titulo = String(item.titulo || "Sin título").replace(/[\r\n]+/g, " ");
-      const urlSalida = item.urlM3u8 || item.url;
-      return `#EXTINF:-1 tvg-logo="${logo}" group-title="${grupo}",${titulo}\n${urlSalida}`;
-    }
-
-    /**
-     * Construye el texto completo de la lista #EXTM3U.
-     */
-    function construirListaExtM3uCompleta() {
-      if (!itemsProcesados.length) {
-        return "#EXTM3U\n# Agregá videos con .mkv o .mp4 para generar entradas .m3u8";
-      }
-      return ["#EXTM3U", ...itemsProcesados.map(formatearEntradaExtM3u)].join("\n");
-    }
-
-    /**
-     * Construye el catálogo compatible con Filme.json / DNPlus.
-     */
-    function construirFilmeJsonCatalogo() {
-      return itemsProcesados.map((it) => ({
-        tipo: "pelicula",
+    function construirFilmeJson() {
+      return colaVideos.map((it) => ({
+        tipo: "serie",
         titulo: it.titulo,
-        cat: it.cat,
+        cat: it.meta || "es | general",
         temporada: 1,
-        img: it.img || FALLBACK_POSTER,
-        descripcion: `Convertido/enlazado a HLS (.m3u8) desde ${it.formato.toUpperCase()}`,
-        url: it.urlM3u8,
-        url_m3u8: it.urlM3u8,
-        fuente_original: it.fuenteOriginal,
-        formato_origen: it.formato,
+        img: it.img || DEFAULT_POSTER,
+        descripcion: `Fuente ${it.ext || ".mkv"} gestionada en DNPlus JWPlayer MKV Studio`,
+        url: it.url,
         episodios: []
       }));
     }
 
     /**
-     * Construye payload JSON + comando cURL para backend FFmpeg/HLS y configuración JWPlayer.
+     * Actualiza el visor inferior según la pestaña seleccionada.
      */
-    function construirPayloadBackendYJwPlayer() {
-      const ultimo = itemsProcesados[0] || {
-        id: "dn-steven-s01e01",
-        titulo: inputTitulo.value.trim() || "Steven Universe - S01E01",
-        cat: inputCategoria.value.trim() || "es | netflix | uncategorized - Steven Universe",
-        fuenteOriginal: inputUrlRemota.value.trim() || "http://31.43.191.125:8080/series/vip7151790513216/8ae600c643bf/555996.mkv",
-        urlM3u8: previewM3u8Url.textContent.trim(),
-        img: inputLogo.value.trim() || FALLBACK_POSTER
-      };
-
-      const endpoint = (inputBackendEndpoint.value || "https://api.dnplus.local/v1/transcode/hls").trim();
-      const bodyObj = {
-        id: ultimo.id,
-        title: ultimo.titulo,
-        groupTitle: ultimo.cat,
-        poster: ultimo.img,
-        inputUrl: ultimo.fuenteOriginal,
-        outputM3u8: ultimo.urlM3u8,
-        hlsOptions: {
-          segmentDuration: 6,
-          playlistType: "vod",
-          videoCodec: "h264",
-          audioCodec: "aac"
-        }
-      };
-
-      const jwPlayerConfig = {
-        playlist: [
-          {
-            title: ultimo.titulo,
-            image: ultimo.img,
-            sources: [
-              { file: ultimo.urlM3u8, type: "hls" },
-              { file: ultimo.fuenteOriginal }
-            ]
-          }
-        ]
-      };
-
-      return [
-        "// 1. Payload para tu backend / worker FFmpeg -> HLS (.m3u8)",
-        JSON.stringify(bodyObj, null, 2),
-        "",
-        "// 2. Ejemplo cURL hacia tu endpoint de transcodificación",
-        `curl -X POST "${endpoint}" -H "Content-Type: application/json" -d '${JSON.stringify(bodyObj)}'`,
-        "",
-        "// 3. Configuración lista para JWPlayer",
-        `jwplayer("player").setup(${JSON.stringify(jwPlayerConfig, null, 2)});`
-      ].join("\n");
-    }
-
-    /**
-     * Actualiza la pestaña activa y el área de código inferior.
-     */
-    function actualizarTabsYSalida() {
-      document.querySelectorAll(".tab-btn").forEach((btn) => {
-        const activa = btn.getAttribute("data-tab") === tabActiva;
-        btn.className = `tab-btn ${activa ? "dn-btn-primary" : "dn-btn-secondary"} px-3.5 py-2 text-xs`;
+    function refrescarVisor(itemOverride = null) {
+      document.querySelectorAll(".view-tab").forEach((btn) => {
+        const activa = btn.getAttribute("data-view") === vistaActiva;
+        btn.className = `view-tab ${activa ? "dn-btn-cyan" : "dn-btn-dark"} px-3.5 py-2 text-xs`;
       });
 
-      if (tabActiva === "m3u") {
-        salidaCodigoBox.textContent = construirListaExtM3uCompleta();
-      } else if (tabActiva === "manifiesto") {
-        salidaCodigoBox.textContent = ultimoManifiestoSimulado || generarManifiestoSimuladoLocal(itemsProcesados[0] || null).manifiesto;
-      } else if (tabActiva === "payload") {
-        salidaCodigoBox.textContent = construirPayloadBackendYJwPlayer();
+      if (vistaActiva === "jwconfig") {
+        visorConfiguracionPre.textContent = JSON.stringify(construirConfiguracionJWPlayer(itemOverride), null, 2);
+      } else if (vistaActiva === "jwembed") {
+        visorConfiguracionPre.textContent = construirCodigoEmbed(itemOverride);
+      } else if (vistaActiva === "extm3u") {
+        visorConfiguracionPre.textContent = construirExtM3u();
       } else {
-        salidaCodigoBox.textContent = JSON.stringify(construirFilmeJsonCatalogo(), null, 2);
+        visorConfiguracionPre.textContent = JSON.stringify(construirFilmeJson(), null, 2);
       }
     }
 
     /**
-     * Persiste los datos y notifica al ecosistema DNPlus mediante localStorage, BroadcastChannel y postMessage.
+     * Intenta cargar el SDK oficial de JWPlayer si hay clave guardada o se solicita prueba.
      */
-    function persistirYSincronizar(notificarCanal = true) {
-      const catalogoJson = construirFilmeJsonCatalogo();
-      try {
-        localStorage.setItem(STORAGE_KEY_ITEMS, JSON.stringify(itemsProcesados));
-        localStorage.setItem(STORAGE_KEY_FILME, JSON.stringify(catalogoJson));
-        localStorage.setItem(STORAGE_KEY_VIEWER, JSON.stringify(catalogoJson));
-      } catch (_storageErr) {}
-
-      if (!notificarCanal) return;
-
-      const payload = {
-        type: "DNPLUS_FILME_SYNC",
-        source: "dnplus_studio_m3u8",
-        items: catalogoJson,
-        data: catalogoJson,
-        m3u8List: construirListaExtM3uCompleta(),
-        ts: Date.now()
-      };
-
-      try {
-        localStorage.setItem(STORAGE_KEY_BRIDGE, JSON.stringify(payload));
-      } catch (_e) {}
-
-      if (dnChannel) {
-        try { dnChannel.postMessage(payload); } catch (_e) {}
-      }
-
-      try {
-        if (window.parent && window.parent !== window) {
-          window.parent.postMessage(payload, "*");
-          window.parent.postMessage({ type: "DNPLUS_FILME_UPDATE", data: catalogoJson, items: catalogoJson }, "*");
+    function cargarSdkJWPlayerSiAplica() {
+      return new Promise((resolve) => {
+        if (typeof window.jwplayer === "function") {
+          jwSdkCargado = true;
+          resolve(true);
+          return;
         }
-      } catch (_e) {}
 
-      try {
-        if (window.opener && !window.opener.closed) {
-          window.opener.postMessage(payload, "*");
+        const clave = (inputJwLicense.value || "").trim();
+        if (!clave) {
+          jwSdkCargado = false;
+          resolve(false);
+          return;
         }
-      } catch (_e) {}
+
+        // Si el usuario ingresó una URL directa a un archivo .js de JWPlayer, la usamos; si no, intentamos el CDN estándar
+        const esUrlScript = /^https?:\/\/.+\.js(\?.*)?$/i.test(clave);
+        const scriptSrc = esUrlScript
+          ? clave
+          : `https://cdn.jwplayer.com/libraries/${encodeURIComponent(clave)}.js`;
+
+        const scriptExistente = document.querySelector(`script[data-dn-jw="true"]`);
+        if (scriptExistente) {
+          scriptExistente.remove();
+        }
+
+        const scriptEl = document.createElement("script");
+        scriptEl.src = scriptSrc;
+        scriptEl.async = true;
+        scriptEl.setAttribute("data-dn-jw", "true");
+
+        const timer = setTimeout(() => {
+          jwSdkCargado = typeof window.jwplayer === "function";
+          resolve(jwSdkCargado);
+        }, 2800);
+
+        scriptEl.onload = () => {
+          clearTimeout(timer);
+          jwSdkCargado = typeof window.jwplayer === "function";
+          resolve(jwSdkCargado);
+        };
+
+        scriptEl.onerror = () => {
+          clearTimeout(timer);
+          jwSdkCargado = false;
+          resolve(false);
+        };
+
+        document.head.appendChild(scriptEl);
+      });
     }
 
     /**
-     * Renderiza la lista de tarjetas de videos procesados.
+     * Activa el reproductor HTML5 de respaldo + enlace externo directo.
      */
-    function renderizarListaVideos() {
-      contadorVideos.textContent = String(itemsProcesados.length);
-      listaVideosContainer.innerHTML = "";
+    function activarRespaldoHtml5(item, motivo = "Modo respaldo HTML5 activo.") {
+      // Limpiar instancia previa de JWPlayer si existía
+      if (jwInstanciaActiva && typeof jwInstanciaActiva.remove === "function") {
+        try { jwInstanciaActiva.remove(); } catch (_e) {}
+        jwInstanciaActiva = null;
+      }
+      jwplayerContainer.innerHTML = "";
+      jwplayerContainer.classList.add("hidden");
+      html5FallbackVideo.classList.remove("hidden");
 
-      if (!itemsProcesados.length) {
-        listaVideosContainer.innerHTML = `
-          <div class="col-span-full rounded-xl border border-dashed border-slate-700/80 bg-[#090f1d] p-6 text-center text-xs text-slate-400">
-            Todavía no agregaste videos. Completá el formulario de arriba o tocá <strong class="text-fuchsia-300">⚡ Cargar ejemplo .MKV</strong> para probar.
-          </div>
-        `;
-        actualizarTabsYSalida();
+      badgeMotorActivo.textContent = "Modo: Respaldo HTML5/Externo";
+      badgeMotorActivo.className = "rounded-xl border border-fuchsia-300/35 bg-fuchsia-300/10 px-3 py-2 text-xs font-bold text-fuchsia-300";
+
+      badgeEstadoFuente.textContent = "RESPALDO ACTIVO";
+      badgeEstadoFuente.className = "rounded-md bg-fuchsia-400/20 px-2.5 py-1 text-[11px] font-bold text-fuchsia-300";
+
+      fallbackActionBar.classList.remove("hidden");
+      fallbackActionBar.classList.add("flex");
+      fallbackMotivoTexto.textContent = motivo;
+      fallbackDirectLink.href = item.url || "#";
+
+      diagnosticoMotorTexto.innerHTML =
+        `<b>Respaldo HTML5/Externo:</b> ${escaparHtml(motivo)} Para archivos <code class="text-fuchsia-300">.mkv</code> con códecs que el navegador no reproduce de forma nativa, podés usar el botón <b>Abrir en Reproductor Externo / VLC</b> o copiar la configuración JSON para tu entorno JWPlayer.`;
+
+      try {
+        html5FallbackVideo.pause();
+        html5FallbackVideo.src = item.url;
+        html5FallbackVideo.load();
+        html5FallbackVideo.play().catch(() => {});
+      } catch (_err) {}
+    }
+
+    /**
+     * Reproduce un video priorizando JWPlayer si hay clave y SDK disponible, con fallback automático.
+     */
+    async function reproducirItem(item, forzarRespaldo = false) {
+      if (!item || !item.url) {
+        notificar("Ingresá una URL válida de .mkv o .mp4.");
         return;
       }
 
-      itemsProcesados.forEach((item, idx) => {
-        const card = document.createElement("article");
-        card.className = "dn-panel-alt flex flex-col justify-between gap-3 p-3.5";
+      itemActual = item;
+      tituloActivoPlayer.textContent = item.titulo;
+      formatoActivoBadge.textContent = (item.ext || detectarExtension(item.url)).toUpperCase();
+      refrescarVisor(item);
 
-        const posterUrl = item.img || FALLBACK_POSTER;
-        const tituloEscapado = item.titulo.replace(/</g, "&lt;").replace(/>/g, "&gt;");
-        const catEscapada = item.cat.replace(/</g, "&lt;").replace(/>/g, "&gt;");
-        const urlM3u8Escapada = item.urlM3u8.replace(/</g, "&lt;").replace(/>/g, "&gt;");
-        const fuenteEscapada = item.fuenteOriginal.replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      const clave = (inputJwLicense.value || "").trim();
+
+      if (forzarRespaldo) {
+        activarRespaldoHtml5(item, "Activaste manualmente el reproductor HTML5 de respaldo.");
+        return;
+      }
+
+      if (!clave) {
+        activarRespaldoHtml5(
+          item,
+          "No ingresaste clave/licencia de JWPlayer; se activó el respaldo HTML5/externo automáticamente."
+        );
+        return;
+      }
+
+      badgeEstadoFuente.textContent = "CARGANDO JWPLAYER";
+      badgeEstadoFuente.className = "rounded-md bg-sky-500/20 px-2.5 py-1 text-[11px] font-bold text-sky-300";
+
+      const sdkListo = await cargarSdkJWPlayerSiAplica();
+      if (!sdkListo || typeof window.jwplayer !== "function") {
+        activarRespaldoHtml5(
+          item,
+          "El SDK de JWPlayer no cargó o la clave no habilitó el reproductor; se activó el respaldo HTML5/externo."
+        );
+        return;
+      }
+
+      try {
+        html5FallbackVideo.pause();
+        html5FallbackVideo.removeAttribute("src");
+        html5FallbackVideo.classList.add("hidden");
+        jwplayerContainer.classList.remove("hidden");
+
+        if (jwInstanciaActiva && typeof jwInstanciaActiva.remove === "function") {
+          jwInstanciaActiva.remove();
+        }
+
+        jwInstanciaActiva = window.jwplayer("jwplayerContainer");
+        jwInstanciaActiva.setup({
+          key: clave,
+          file: item.url,
+          title: item.titulo,
+          image: item.img || DEFAULT_POSTER,
+          width: "100%",
+          aspectratio: "16:9",
+          autostart: true
+        });
+
+        jwInstanciaActiva.on("error", () => {
+          activarRespaldoHtml5(
+            item,
+            "JWPlayer reportó un error con esta fuente/códec; se activó el respaldo HTML5/externo."
+          );
+        });
+
+        badgeMotorActivo.textContent = "Modo: JWPlayer SDK";
+        badgeMotorActivo.className = "rounded-xl border border-sky-400/35 bg-sky-400/10 px-3 py-2 text-xs font-bold text-sky-300";
+        badgeEstadoFuente.textContent = "JWPLAYER ACTIVO";
+        badgeEstadoFuente.className = "rounded-md bg-emerald-500/20 px-2.5 py-1 text-[11px] font-bold text-emerald-300";
+        fallbackActionBar.classList.add("hidden");
+        fallbackActionBar.classList.remove("flex");
+        diagnosticoMotorTexto.innerHTML =
+          `<b>JWPlayer SDK activo:</b> Reproduciendo <code class="text-sky-300">${escaparHtml(item.url)}</code> con la licencia configurada.`;
+      } catch (_jwErr) {
+        activarRespaldoHtml5(
+          item,
+          "No se pudo inicializar JWPlayer; se activó el respaldo HTML5/externo automáticamente."
+        );
+      }
+    }
+
+    /**
+     * Detiene cualquier reproducción activa.
+     */
+    function detenerReproduccion() {
+      if (jwInstanciaActiva && typeof jwInstanciaActiva.remove === "function") {
+        try { jwInstanciaActiva.remove(); } catch (_e) {}
+        jwInstanciaActiva = null;
+      }
+      jwplayerContainer.innerHTML = "";
+      try {
+        html5FallbackVideo.pause();
+        html5FallbackVideo.removeAttribute("src");
+        html5FallbackVideo.load();
+      } catch (_e) {}
+      badgeEstadoFuente.textContent = "DETENIDO";
+      badgeEstadoFuente.className = "rounded-md bg-slate-800 px-2.5 py-1 text-[11px] font-bold text-slate-300";
+      notificar("Reproducción detenida.");
+    }
+
+    /**
+     * Guarda la cola y sincroniza catálogo con claves DNPlus.
+     */
+    function guardarColaYSincronizar() {
+      try {
+        localStorage.setItem(KEY_QUEUE, JSON.stringify(colaVideos));
+        const filmeData = construirFilmeJson();
+        localStorage.setItem(KEY_FILME_CATALOG, JSON.stringify(filmeData));
+        localStorage.setItem(KEY_FILME_RECEIVED, JSON.stringify(filmeData));
+        localStorage.setItem(KEY_FILME_BRIDGE, JSON.stringify({
+          type: "DNPLUS_FILME_SYNC",
+          source: "dnplus_jwplayer_mkv_studio",
+          items: filmeData,
+          data: filmeData,
+          ts: Date.now()
+        }));
+      } catch (_e) {}
+
+      if (dnBroadcast) {
+        try {
+          dnBroadcast.postMessage({
+            type: "DNPLUS_FILME_SYNC",
+            source: "dnplus_jwplayer_mkv_studio",
+            items: construirFilmeJson(),
+            ts: Date.now()
+          });
+        } catch (_e) {}
+      }
+    }
+
+    /**
+     * Renderiza las tarjetas de la cola de videos .mkv y .mp4.
+     */
+    function renderizarCola() {
+      contadorCola.textContent = String(colaVideos.length);
+      colaVideosGrid.innerHTML = "";
+
+      if (!colaVideos.length) {
+        colaVideosGrid.innerHTML = `
+          <div class="col-span-full rounded-xl border border-dashed border-slate-700/80 bg-[#080d1a] p-6 text-center text-xs text-slate-400">
+            Tu cola está vacía. Cargá un enlace <strong class="text-fuchsia-300">.mkv</strong> o <strong class="text-sky-300">.mp4</strong> o tocá <strong class="text-fuchsia-300">⚡ Cargar ejemplo Xtream .MKV</strong>.
+          </div>
+        `;
+        refrescarVisor();
+        return;
+      }
+
+      colaVideos.forEach((item, index) => {
+        const card = document.createElement("article");
+        card.className = "dn-card-alt flex flex-col justify-between gap-3 p-3.5";
 
         card.innerHTML = `
-          <div class="flex gap-3">
-            <img
-              src="${posterUrl}"
-              alt="${tituloEscapado}"
-              class="h-20 w-14 shrink-0 rounded-lg border border-slate-700/70 object-cover bg-slate-900"
-              onerror="this.onerror=null;this.src='${FALLBACK_POSTER}';"
-            />
-            <div class="min-w-0 flex-1">
-              <div class="flex items-center justify-between gap-1.5">
-                <span class="rounded bg-fuchsia-400/15 px-1.5 py-0.5 text-[10px] font-extrabold uppercase text-fuchsia-300">
-                  ${item.formato}
-                </span>
-                <span class="truncate text-[11px] font-semibold text-slate-400">${catEscapada}</span>
-              </div>
-              <h3 class="mt-1 truncate text-sm font-extrabold text-white" title="${tituloEscapado}">${tituloEscapado}</h3>
-              <p class="mt-1 truncate text-[11px] text-slate-400" title="${fuenteEscapada}">
-                Origen: <span class="text-slate-300">${fuenteEscapada}</span>
-              </p>
-              <p class="mt-0.5 truncate text-[11px] text-sky-300" title="${urlM3u8Escapada}">
-                M3U8: <span>${urlM3u8Escapada}</span>
-              </p>
+          <div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="rounded bg-fuchsia-400/15 px-2 py-0.5 text-[10px] font-extrabold uppercase text-fuchsia-300">
+                ${escaparHtml(item.ext || ".MKV")}
+              </span>
+              <span class="truncate text-[11px] font-semibold text-slate-400">${escaparHtml(item.meta || "General")}</span>
             </div>
+            <h3 class="mt-1.5 truncate text-sm font-extrabold text-white" title="${escaparHtml(item.titulo)}">
+              ${escaparHtml(item.titulo)}
+            </h3>
+            <p class="mt-1 truncate text-[11px] text-sky-300" title="${escaparHtml(item.url)}">
+              ${escaparHtml(item.url)}
+            </p>
           </div>
 
-          <div class="grid grid-cols-2 gap-1.5 pt-1 sm:grid-cols-4">
-            <button type="button" data-accion="probar" class="dn-btn-secondary px-2 py-1.5 text-[11px] text-sky-300">
-              ▶ Probar M3U8
+          <div class="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
+            <button type="button" data-op="play" class="dn-btn-dark px-2 py-1.5 text-[11px] text-sky-300">
+              ▶ Reproducir
             </button>
-            <button type="button" data-accion="copiar-m3u8" class="dn-btn-secondary px-2 py-1.5 text-[11px]">
-              📋 URL .m3u8
+            <button type="button" data-op="copy-url" class="dn-btn-dark px-2 py-1.5 text-[11px]">
+              📋 Enlace
             </button>
-            <button type="button" data-accion="copiar-extm3u" class="dn-btn-secondary px-2 py-1.5 text-[11px] text-fuchsia-300">
-              #EXTM3U
+            <button type="button" data-op="copy-embed" class="dn-btn-dark px-2 py-1.5 text-[11px] text-fuchsia-300">
+              &lt;/&gt; Embed
             </button>
-            <button type="button" data-accion="eliminar" class="dn-btn-secondary px-2 py-1.5 text-[11px] text-rose-300">
+            <button type="button" data-op="remove" class="dn-btn-dark px-2 py-1.5 text-[11px] text-rose-300">
               ✕ Quitar
             </button>
           </div>
         `;
 
-        card.querySelector('[data-accion="probar"]').addEventListener("click", () => {
-          if (item.manifiestoBlobUrl) {
-            probarEnReproductor(item.manifiestoBlobUrl, `${item.titulo} (Manifiesto local)`, true);
-          } else {
-            probarEnReproductor(item.urlM3u8, item.titulo, true);
-          }
+        card.querySelector('[data-op="play"]').addEventListener("click", () => {
+          reproducirItem(item, false);
         });
 
-        card.querySelector('[data-accion="copiar-m3u8"]').addEventListener("click", () => {
-          copiarTexto(item.urlM3u8, `URL .m3u8 de "${item.titulo}" copiada.`);
+        card.querySelector('[data-op="copy-url"]').addEventListener("click", () => {
+          copiarAlPortapapeles(item.url, `Enlace de "${item.titulo}" copiado.`);
         });
 
-        card.querySelector('[data-accion="copiar-extm3u"]').addEventListener("click", () => {
-          copiarTexto(formatearEntradaExtM3u(item), `Entrada #EXTM3U de "${item.titulo}" copiada.`);
+        card.querySelector('[data-op="copy-embed"]').addEventListener("click", () => {
+          copiarAlPortapapeles(construirCodigoEmbed(item), `Código embed de "${item.titulo}" copiado.`);
         });
 
-        card.querySelector('[data-accion="eliminar"]').addEventListener("click", () => {
-          itemsProcesados.splice(idx, 1);
-          renderizarListaVideos();
-          persistirYSincronizar(true);
-          mostrarAviso(`"${item.titulo}" eliminado de la lista.`);
+        card.querySelector('[data-op="remove"]').addEventListener("click", () => {
+          colaVideos.splice(index, 1);
+          guardarColaYSincronizar();
+          renderizarCola();
+          notificar(`"${item.titulo}" quitado de la cola.`);
         });
 
-        listaVideosContainer.appendChild(card);
+        colaVideosGrid.appendChild(card);
       });
 
-      actualizarTabsYSalida();
+      refrescarVisor();
     }
 
     /**
-     * Agrega un nuevo registro desde el formulario (URL remota o archivo local).
+     * Crea un objeto de video desde los campos del formulario.
      */
-    function agregarVideoDesdeFormulario(event) {
-      if (event) event.preventDefault();
+    function crearItemDesdeFormulario() {
+      const url = inputUrlVideo.value.trim();
+      if (!url) return null;
 
-      const urlRemota = inputUrlRemota.value.trim();
-      const fuenteActiva = urlRemota || blobUrlLocalActual;
+      const ext = detectarExtension(url);
+      const nombrePorDefecto = decodeURIComponent(url.split("/").pop().split("?")[0] || "Video DNPlus").replace(/\.[^.]+$/, "");
+      const titulo = inputTituloVideo.value.trim() || nombrePorDefecto;
+      const meta = inputTempEp.value.trim() || "T1 · E01 | es | series";
 
-      if (!fuenteActiva) {
-        mostrarAviso("Ingresá una URL (.mkv/.mp4) o seleccioná un archivo local primero.", "error");
-        return;
-      }
-
-      const nombreArchivo = archivoLocalActual?.name || "";
-      const tituloDerivado = inputTitulo.value.trim()
-        || (nombreArchivo ? nombreArchivo.replace(/\.[^.]+$/, "") : "")
-        || decodeURIComponent(fuenteActiva.split("/").pop().split("?")[0] || "Video DNPlus").replace(/\.[^.]+$/, "");
-
-      const categoria = inputCategoria.value.trim() || "es | general";
-      const logo = inputLogo.value.trim() || FALLBACK_POSTER;
-      const formato = detectarFormatoFuente(urlRemota || nombreArchivo || fuenteActiva);
-      const idUnico = `dn-${crearSlug(tituloDerivado, "clip")}-${String(itemsProcesados.length + 1).padStart(2, "0")}`;
-      const urlM3u8Generada = construirUrlM3u8(idUnico, tituloDerivado);
-
-      const nuevoItem = {
-        id: idUnico,
-        titulo: tituloDerivado,
-        cat: categoria,
-        img: logo,
-        formato,
-        fuenteOriginal: urlRemota || nombreArchivo || fuenteActiva,
-        urlM3u8: urlM3u8Generada,
-        manifiestoBlobUrl: ""
+      return {
+        id: `dn-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+        titulo,
+        meta,
+        url,
+        ext,
+        img: DEFAULT_POSTER
       };
-
-      itemsProcesados.unshift(nuevoItem);
-      renderizarListaVideos();
-      persistirYSincronizar(true);
-      probarEnReproductor(fuenteActiva, `${tituloDerivado} (${formato.toUpperCase()})`, formato === "m3u8");
-      mostrarAviso(`"${tituloDerivado}" agregado con URL .m3u8 generada.`, "ok");
     }
 
-    // Listeners de formulario y vista previa
-    formSubida.addEventListener("submit", agregarVideoDesdeFormulario);
-    inputTitulo.addEventListener("input", actualizarPreviewM3u8);
-    inputPlantillaM3u8.addEventListener("input", actualizarPreviewM3u8);
-
-    inputArchivoLocal.addEventListener("change", (e) => {
-      const file = e.target.files && e.target.files[0];
-      if (blobUrlLocalActual) {
-        try { URL.revokeObjectURL(blobUrlLocalActual); } catch (_err) {}
-        blobUrlLocalActual = "";
+    // Eventos de licencia JWPlayer
+    function actualizarBadgeLicencia() {
+      const clave = (inputJwLicense.value || "").trim();
+      if (clave) {
+        estadoLicenciaBadge.textContent = "Clave configurada";
+        estadoLicenciaBadge.className = "rounded-md bg-sky-500/20 px-2 py-0.5 text-[11px] font-bold text-sky-300";
+      } else {
+        estadoLicenciaBadge.textContent = "Sin clave guardada (Fallback activo)";
+        estadoLicenciaBadge.className = "rounded-md bg-slate-900/90 px-2 py-0.5 text-[11px] font-semibold text-slate-300";
       }
-      archivoLocalActual = file || null;
+      refrescarVisor();
+    }
 
-      if (!archivoLocalActual) {
-        infoArchivoLocal.textContent = "Ningún archivo local seleccionado.";
+    document.getElementById("btnGuardarLicencia").addEventListener("click", async () => {
+      const clave = inputJwLicense.value.trim();
+      try {
+        localStorage.setItem(KEY_LICENSE, clave);
+      } catch (_e) {}
+      actualizarBadgeLicencia();
+      if (clave) {
+        const ok = await cargarSdkJWPlayerSiAplica();
+        notificar(ok ? "Licencia guardada y SDK de JWPlayer detectado." : "Licencia guardada; si el SDK no responde, se usará respaldo.");
+        if (itemActual) reproducirItem(itemActual, false);
+      } else {
+        notificar("Campo de licencia vacío; usando modo respaldo automático.");
+      }
+    });
+
+    document.getElementById("btnBorrarLicencia").addEventListener("click", () => {
+      inputJwLicense.value = "";
+      try { localStorage.removeItem(KEY_LICENSE); } catch (_e) {}
+      actualizarBadgeLicencia();
+      if (itemActual) {
+        reproducirItem(itemActual, true);
+      }
+      notificar("Licencia borrada; respaldo HTML5/externo activo.");
+    });
+
+    // Eventos de carga rápida y reproducción
+    formCargaVideo.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const nuevo = crearItemDesdeFormulario();
+      if (!nuevo) {
+        notificar("Ingresá una URL .mkv o .mp4 primero.");
         return;
       }
+      colaVideos.unshift(nuevo);
+      guardarColaYSincronizar();
+      renderizarCola();
+      reproducirItem(nuevo, false);
+      notificar(`"${nuevo.titulo}" agregado a la cola.`);
+    });
 
-      blobUrlLocalActual = URL.createObjectURL(archivoLocalActual);
-      const mb = (archivoLocalActual.size / (1024 * 1024)).toFixed(2);
-      infoArchivoLocal.textContent = `Archivo listo: ${archivoLocalActual.name} (${mb} MB)`;
-      if (!inputTitulo.value.trim()) {
-        inputTitulo.value = archivoLocalActual.name.replace(/\.[^.]+$/, "");
-        actualizarPreviewM3u8();
+    document.getElementById("btnReproducirAhora").addEventListener("click", () => {
+      const item = crearItemDesdeFormulario();
+      if (!item) {
+        notificar("Ingresá una URL .mkv o .mp4 para reproducir.");
+        return;
       }
-      probarEnReproductor(blobUrlLocalActual, archivoLocalActual.name, false);
+      reproducirItem(item, false);
     });
 
-    document.getElementById("btnProbarUrlDirecta").addEventListener("click", () => {
-      const url = inputUrlRemota.value.trim();
-      const titulo = inputTitulo.value.trim() || "Fuente directa";
-      probarEnReproductor(url, titulo, /\.m3u8(\?|#|$)/i.test(url));
-    });
-
-    document.getElementById("btnGenerarSimulacionLocal").addEventListener("click", () => {
-      const sim = generarManifiestoSimuladoLocal(itemsProcesados[0] || null);
-      if (itemsProcesados.length) {
-        itemsProcesados[0].manifiestoBlobUrl = sim.blobUrl;
+    document.getElementById("btnEjemploXtream").addEventListener("click", () => {
+      inputUrlVideo.value = "http://31.43.191.125:8080/series/vip7151790513216/8ae600c643bf/555996.mkv";
+      inputTituloVideo.value = "Steven Universe - S01E01 - Brillo de Gema";
+      inputTempEp.value = "T1 · E01 | es | netflix | uncategorized - Steven Universe";
+      const item = crearItemDesdeFormulario();
+      if (item) {
+        colaVideos.unshift(item);
+        guardarColaYSincronizar();
+        renderizarCola();
+        reproducirItem(item, false);
+        notificar("Ejemplo Xtream .MKV cargado y listo.");
       }
-      probarEnReproductor(sim.blobUrl, "Manifiesto .M3U8 Simulado (Blob)", true);
     });
 
-    document.getElementById("btnReproducirM3u8Simulado").addEventListener("click", () => {
-      const sim = ultimoBlobManifiestoUrl
-        ? { blobUrl: ultimoBlobManifiestoUrl }
-        : generarManifiestoSimuladoLocal(itemsProcesados[0] || null);
-      probarEnReproductor(sim.blobUrl, "Manifiesto .M3U8 Local", true);
+    document.getElementById("btnCopiarEmbedActual").addEventListener("click", () => {
+      copiarAlPortapapeles(construirCodigoEmbed(), "Código embed de JWPlayer copiado.");
     });
 
-    document.getElementById("btnDetenerPlayer").addEventListener("click", detenerReproductor);
-
-    document.getElementById("btnCargarEjemploSteven").addEventListener("click", () => {
-      inputUrlRemota.value = "http://31.43.191.125:8080/series/vip7151790513216/8ae600c643bf/555996.mkv";
-      inputTitulo.value = "Steven Universe - S01E01 - Brillo de Gema";
-      inputCategoria.value = "es | netflix | uncategorized - Steven Universe";
-      inputLogo.value = "https://image.tmdb.org/t/p/w600_and_h900_bestv2/pPVLRbKMogQC53BZnsSXymKRP77.jpg";
-      actualizarPreviewM3u8();
-      agregarVideoDesdeFormulario();
+    document.getElementById("btnAbrirExternoActual").addEventListener("click", () => {
+      const item = obtenerItemParaConfiguracion();
+      if (!item || !item.url) {
+        notificar("No hay URL para abrir.");
+        return;
+      }
+      window.open(item.url, "_blank", "noopener,noreferrer");
     });
 
-    // Botones de exportación y sincronización
-    document.getElementById("btnCopiarListaM3u").addEventListener("click", () => {
-      copiarTexto(construirListaExtM3uCompleta(), "Lista #EXTM3U completa copiada.");
+    document.getElementById("btnForzarFallback").addEventListener("click", () => {
+      const item = obtenerItemParaConfiguracion();
+      reproducirItem(item, true);
     });
 
-    document.getElementById("btnCopiarFilmeJson").addEventListener("click", () => {
-      copiarTexto(JSON.stringify(construirFilmeJsonCatalogo(), null, 2), "Catálogo Filme.json copiado.");
+    document.getElementById("btnDetenerTodo").addEventListener("click", detenerReproduccion);
+
+    // Exportación desde cola
+    document.getElementById("btnExportarExtM3u").addEventListener("click", () => {
+      copiarAlPortapapeles(construirExtM3u(), "Lista #EXTM3U copiada.");
+    });
+
+    document.getElementById("btnExportarFilmeJson").addEventListener("click", () => {
+      copiarAlPortapapeles(JSON.stringify(construirFilmeJson(), null, 2), "Catálogo Filme.json copiado.");
     });
 
     document.getElementById("btnDescargarFilmeJson").addEventListener("click", () => {
       try {
-        const jsonStr = JSON.stringify(construirFilmeJsonCatalogo(), null, 2);
-        const blob = new Blob([jsonStr], { type: "application/json;charset=utf-8" });
+        const blob = new Blob([JSON.stringify(construirFilmeJson(), null, 2)], { type: "application/json;charset=utf-8" });
         const url = URL.createObjectURL(blob);
-        const link = document.createElement("a");
-        link.href = url;
-        link.download = "Filme.json";
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        setTimeout(() => URL.revokeObjectURL(url), 1200);
-        mostrarAviso("Filme.json descargado.", "ok");
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "Filme.json";
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        notificar("Filme.json descargado.");
       } catch (_e) {
-        mostrarAviso("No se pudo descargar Filme.json en este entorno.", "error");
+        notificar("No se pudo descargar Filme.json en este entorno.");
       }
     });
 
-    document.getElementById("btnEnviarCanalInicio").addEventListener("click", () => {
-      persistirYSincronizar(true);
-      mostrarAviso("Catálogo sincronizado por localStorage, BroadcastChannel y postMessage.", "ok");
+    document.getElementById("btnVaciarCola").addEventListener("click", () => {
+      colaVideos = [];
+      detenerReproduccion();
+      guardarColaYSincronizar();
+      renderizarCola();
+      notificar("Cola de videos vaciada.");
     });
 
-    document.getElementById("btnLimpiarTodo").addEventListener("click", () => {
-      itemsProcesados = [];
-      detenerReproductor();
-      renderizarListaVideos();
-      persistirYSincronizar(true);
-      mostrarAviso("Lista de videos limpiada.");
-    });
-
-    // Pestañas del bloque de código
-    document.querySelectorAll(".tab-btn").forEach((btn) => {
+    // Pestañas del visor de configuración
+    document.querySelectorAll(".view-tab").forEach((btn) => {
       btn.addEventListener("click", () => {
-        tabActiva = btn.getAttribute("data-tab") || "m3u";
-        actualizarTabsYSalida();
+        vistaActiva = btn.getAttribute("data-view") || "jwconfig";
+        refrescarVisor();
       });
     });
 
-    document.getElementById("btnCopiarTabActiva").addEventListener("click", () => {
-      copiarTexto(salidaCodigoBox.textContent, "Contenido de la pestaña copiado.");
+    document.getElementById("btnCopiarVisorActual").addEventListener("click", () => {
+      copiarAlPortapapeles(visorConfiguracionPre.textContent, "Contenido del visor copiado.");
     });
 
-    // Carga inicial desde localStorage
-    (function inicializarStudio() {
+    inputUrlVideo.addEventListener("input", () => {
+      if (!itemActual) refrescarVisor();
+    });
+    inputTituloVideo.addEventListener("input", () => {
+      if (!itemActual) refrescarVisor();
+    });
+    inputTempEp.addEventListener("input", () => {
+      if (!itemActual) refrescarVisor();
+    });
+
+    // Arranque inicial
+    (function iniciarStudio() {
       try {
-        const guardados = JSON.parse(localStorage.getItem(STORAGE_KEY_ITEMS) || "[]");
-        if (Array.isArray(guardados) && guardados.length) {
-          itemsProcesados = guardados;
+        const licenciaGuardada = localStorage.getItem(KEY_LICENSE);
+        if (licenciaGuardada) {
+          inputJwLicense.value = licenciaGuardada;
+        }
+      } catch (_e) {}
+
+      try {
+        const colaGuardada = JSON.parse(localStorage.getItem(KEY_QUEUE) || "[]");
+        if (Array.isArray(colaGuardada)) {
+          colaVideos = colaGuardada;
         }
       } catch (_e) {
-        itemsProcesados = [];
+        colaVideos = [];
       }
-      actualizarPreviewM3u8();
-      renderizarListaVideos();
-      persistirYSincronizar(false);
+
+      actualizarBadgeLicencia();
+      renderizarCola();
     })();
   </script>
 </body>
