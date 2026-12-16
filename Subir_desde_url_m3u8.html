@@ -250,6 +250,30 @@
             </button>
           </div>
         </form>
+
+        <!-- Carga masiva por lotes (#EXTM3U o lista de URLs) -->
+        <div class="dn-card-alt space-y-2.5 border-t border-slate-700/60 p-3.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <label for="inputCargaMasiva" class="text-xs font-extrabold uppercase tracking-wider text-fuchsia-300">
+              Carga Masiva (#EXTM3U o varias URLs)
+            </label>
+            <span class="text-[11px] text-slate-400">Pegá líneas #EXTINF + URL o enlaces sueltos</span>
+          </div>
+          <textarea
+            id="inputCargaMasiva"
+            rows="3"
+            placeholder="#EXTINF:-1 tvg-logo=&quot;...&quot; group-title=&quot;es | series&quot;,Steven Universe - S01E01&#10;http://31.43.191.125:8080/series/vip7151790513216/8ae600c643bf/555996.mkv"
+            class="dn-field w-full px-3 py-2 text-xs"
+          ></textarea>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <button type="button" id="btnImportarLote" class="dn-btn-pink px-3.5 py-2 text-xs">
+              📥 Importar Lote a Cola
+            </button>
+            <button type="button" id="btnLimpiarLote" class="dn-btn-dark px-3 py-2 text-xs text-slate-300">
+              Limpiar caja
+            </button>
+          </div>
+        </div>
       </section>
 
       <!-- Columna derecha (5 cols): Reproductor JWPlayer + Respaldo y Diagnóstico -->
@@ -331,7 +355,16 @@
           </p>
         </div>
 
-        <div class="flex flex-wrap gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <input
+            id="inputBuscarCola"
+            type="text"
+            placeholder="🔍 Buscar título o .mkv..."
+            class="dn-field w-full px-3 py-1.5 text-xs sm:w-44"
+          />
+          <button type="button" id="btnCopiarSoloUrls" class="dn-btn-dark px-3 py-2 text-xs text-sky-300">
+            🔗 Copiar URLs
+          </button>
           <button type="button" id="btnExportarExtM3u" class="dn-btn-dark px-3 py-2 text-xs text-fuchsia-300">
             📋 Copiar #EXTM3U
           </button>
@@ -404,6 +437,8 @@
     const inputUrlVideo = document.getElementById("inputUrlVideo");
     const inputTituloVideo = document.getElementById("inputTituloVideo");
     const inputTempEp = document.getElementById("inputTempEp");
+    const inputCargaMasiva = document.getElementById("inputCargaMasiva");
+    const inputBuscarCola = document.getElementById("inputBuscarCola");
 
     const jwplayerContainer = document.getElementById("jwplayerContainer");
     const html5FallbackVideo = document.getElementById("html5FallbackVideo");
@@ -856,20 +891,30 @@
      * Renderiza las tarjetas de la cola de videos .mkv y .mp4.
      */
     function renderizarCola() {
-      contadorCola.textContent = String(colaVideos.length);
+      const filtro = (inputBuscarCola?.value || "").trim().toLowerCase();
+      const visibles = colaVideos.filter((it) => {
+        if (!filtro) return true;
+        const texto = `${it.titulo || ""} ${it.meta || ""} ${it.url || ""} ${it.ext || ""}`.toLowerCase();
+        return texto.includes(filtro);
+      });
+
+      contadorCola.textContent = filtro ? `${visibles.length}/${colaVideos.length}` : String(colaVideos.length);
       colaVideosGrid.innerHTML = "";
 
-      if (!colaVideos.length) {
+      if (!visibles.length) {
         colaVideosGrid.innerHTML = `
           <div class="col-span-full rounded-xl border border-dashed border-slate-700/80 bg-[#080d1a] p-6 text-center text-xs text-slate-400">
-            Tu cola está vacía. Cargá un enlace <strong class="text-fuchsia-300">.mkv</strong> o <strong class="text-sky-300">.mp4</strong> o tocá <strong class="text-fuchsia-300">⚡ Cargar ejemplo Xtream .MKV</strong>.
+            ${filtro
+              ? `No hay videos que coincidan con "<strong class="text-sky-300">${escaparHtml(filtro)}</strong>".`
+              : `Tu cola está vacía. Cargá un enlace <strong class="text-fuchsia-300">.mkv</strong> o <strong class="text-sky-300">.mp4</strong> o tocá <strong class="text-fuchsia-300">⚡ Cargar ejemplo Xtream .MKV</strong>.`}
           </div>
         `;
         refrescarVisor();
         return;
       }
 
-      colaVideos.forEach((item, index) => {
+      visibles.forEach((item) => {
+        const index = colaVideos.indexOf(item);
         const card = document.createElement("article");
         card.className = "dn-card-alt flex flex-col justify-between gap-3 p-3.5";
 
@@ -1048,6 +1093,93 @@
 
     document.getElementById("btnDetenerTodo").addEventListener("click", detenerReproduccion);
 
+    /**
+     * Importa múltiples líneas en formato #EXTM3U (#EXTINF + URL) o URLs sueltas.
+     */
+    function importarLoteTexto(textoLote) {
+      const lineas = String(textoLote || "")
+        .split(/\r?\n/)
+        .map((l) => l.trim())
+        .filter((l) => l && !l.startsWith("#EXTM3U"));
+
+      if (!lineas.length) {
+        notificar("Pegá al menos una URL o bloque #EXTM3U para importar.");
+        return;
+      }
+
+      let metaPendiente = {
+        titulo: "",
+        meta: inputTempEp.value.trim() || "es | series",
+        img: DEFAULT_POSTER
+      };
+      let agregados = 0;
+
+      lineas.forEach((linea) => {
+        if (linea.startsWith("#EXTINF")) {
+          const grupoMatch = linea.match(/group-title="([^"]*)"/i);
+          const logoMatch = linea.match(/tvg-logo="([^"]*)"/i);
+          const comaIdx = linea.lastIndexOf(",");
+          const tituloExtraido = comaIdx >= 0 ? linea.slice(comaIdx + 1).trim() : "";
+
+          metaPendiente = {
+            titulo: tituloExtraido,
+            meta: grupoMatch && grupoMatch[1].trim() ? grupoMatch[1].trim() : (inputTempEp.value.trim() || "es | series"),
+            img: logoMatch && logoMatch[1].trim() ? logoMatch[1].trim() : DEFAULT_POSTER
+          };
+          return;
+        }
+
+        if (/^https?:\/\//i.test(linea)) {
+          const ext = detectarExtension(linea);
+          const nombreFallback = decodeURIComponent(linea.split("/").pop().split("?")[0] || "Video DNPlus").replace(/\.[^.]+$/, "");
+          const tituloFinal = metaPendiente.titulo || nombreFallback;
+
+          colaVideos.unshift({
+            id: `dn-${Date.now()}-${Math.floor(Math.random() * 100000)}`,
+            titulo: tituloFinal,
+            meta: metaPendiente.meta,
+            url: linea,
+            ext,
+            img: metaPendiente.img || DEFAULT_POSTER
+          });
+
+          agregados += 1;
+          metaPendiente = {
+            titulo: "",
+            meta: inputTempEp.value.trim() || "es | series",
+            img: DEFAULT_POSTER
+          };
+        }
+      });
+
+      if (!agregados) {
+        notificar("No se encontraron URLs http/https válidas en el texto.");
+        return;
+      }
+
+      guardarColaYSincronizar();
+      renderizarCola();
+      notificar(`Se importaron ${agregados} video(s) a la cola.`);
+    }
+
+    document.getElementById("btnImportarLote").addEventListener("click", () => {
+      importarLoteTexto(inputCargaMasiva.value);
+    });
+
+    document.getElementById("btnLimpiarLote").addEventListener("click", () => {
+      inputCargaMasiva.value = "";
+      notificar("Caja de carga masiva limpiada.");
+    });
+
+    if (inputBuscarCola) {
+      inputBuscarCola.addEventListener("input", renderizarCola);
+    }
+
+    document.getElementById("btnCopiarSoloUrls").addEventListener("click", () => {
+      const urls = colaVideos.map((it) => it.url).filter(Boolean).join("\n");
+      copiarAlPortapapeles(urls, "URLs de la cola copiadas.");
+    });
+
     // Exportación desde cola
     document.getElementById("btnExportarExtM3u").addEventListener("click", () => {
       copiarAlPortapapeles(construirExtM3u(), "Lista #EXTM3U copiada.");
@@ -1128,4 +1260,3 @@
   </script>
 </body>
 </html>
-```
